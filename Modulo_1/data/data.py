@@ -1,8 +1,10 @@
-"""Descarga el conjunto eh75-8ah6 (2021-2024), un archivo CSV comprimido por mes.
+"""Descarga el conjunto eh75-8ah6 para el año 2024, un archivo CSV comprimido por mes.
+
+Los archivos quedan en data/mensual junto a los de 2021-2023 (mismo formato).
 
 Uso:
-    python descargar_datos.py prueba   # solo enero de 2021
-    python descargar_datos.py          # los 48 meses
+    python data.py prueba   # solo enero de 2024
+    python data.py          # los 12 meses de 2024
 """
 import csv
 import gzip
@@ -17,8 +19,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 BASE_DIR = pathlib.Path(__file__).parent
-CARPETA = BASE_DIR / "datos" / "mensual"
-MANIFIESTO = BASE_DIR / "datos" / "manifiesto_mensual.csv"
+CARPETA = BASE_DIR / "mensual"
+MANIFIESTO = BASE_DIR / "manifiesto_mensual.csv"
+ANIOS = [2024]
 API = "https://www.datos.gov.co/api/v3/views/eh75-8ah6"
 
 CAMPOS = """`terminal`, `clase_vehiculo`, `nivel_servicio`, `municipio_origen_ruta`,
@@ -101,7 +104,7 @@ def descargar_con_reintentos(anio, mes, intentos=5):
 
 if __name__ == "__main__":
     CARPETA.mkdir(parents=True, exist_ok=True)
-    meses = [(a, m) for a in range(2021, 2025) for m in range(1, 13)]
+    meses = [(a, m) for a in ANIOS for m in range(1, 13)]
     if sys.argv[1:] == ["prueba"]:
         meses = meses[:1]
     fallidos = [f"{a}-{m:02d}" for a, m in meses if not descargar_con_reintentos(a, m)]
@@ -109,5 +112,5 @@ if __name__ == "__main__":
         raise SystemExit(f"Faltan {len(fallidos)} meses: {fallidos}. Ejecute de nuevo más tarde.")
     print("Descarga completa")
     if len(meses) == 1:
-        with gzip.open(CARPETA / "2021-01.csv.gz", "rt", encoding="utf-8-sig") as f:
+        with gzip.open(CARPETA / f"{meses[0][0]}-{meses[0][1]:02d}.csv.gz", "rt", encoding="utf-8-sig") as f:
             print("".join(f.readline() for _ in range(4)))

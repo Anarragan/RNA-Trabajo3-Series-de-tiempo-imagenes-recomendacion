@@ -15,7 +15,7 @@ import pandas as pd
 
 import variables_exogenas
 
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parents[2]
 CARPETA = BASE / "data" / "mensual"
 SALIDA = BASE / "data" / "base_demanda.csv"
 
@@ -24,6 +24,10 @@ SALIDA = BASE / "data" / "base_demanda.csv"
 ANIOS = [2021, 2022, 2023]
 RUTAS = []                   # vacío: todas las que cumplan la cobertura mínima
 COBERTURA_MINIMA = 0.90      # fracción de días con registro, exigida en ambos sentidos
+# La cobertura se mide solo en el entrenamiento: elegir rutas mirando la validación o la
+# prueba usaría información que no se conoce el día de la decisión. Las rutas elegidas se
+# conservan en todo 2021-2023 aunque después se deterioren (esos días quedan como faltante).
+FIN_SELECCION = pd.Timestamp("2022-12-31")   # = FIN_ENTRENAMIENTO de src/comun.py
 UMBRAL = 3.5                 # puntaje z robusto para marcar atípicos
 
 RUTA = ["origen", "destino"]
@@ -59,11 +63,13 @@ def leer_y_agregar():
     return diario, calidad
 
 
-def elegir_rutas(diario, dias):
+def elegir_rutas(diario):
     if RUTAS:
         elegidas = set(RUTAS)
     else:
-        con_dato = diario.dropna(subset=["pasajeros"]).groupby(RUTA).size()
+        dias = len(pd.date_range(f"{min(ANIOS)}-01-01", FIN_SELECCION, freq="D"))
+        entrenamiento = diario[diario["fecha"] <= FIN_SELECCION]
+        con_dato = entrenamiento.dropna(subset=["pasajeros"]).groupby(RUTA).size()
         cumplen = set(con_dato[con_dato >= COBERTURA_MINIMA * dias].index)
         elegidas = {(o, d) for o, d in cumplen if o != d and (d, o) in cumplen}
     filtrado = diario[pd.MultiIndex.from_frame(diario[RUTA]).isin(list(elegidas))]
@@ -113,7 +119,7 @@ def limpiar_ruta(g, calendario):
 def construir(diario):
     calendario = pd.date_range(f"{min(ANIOS)}-01-01", f"{max(ANIOS)}-12-31", freq="D")
     series = []
-    for (origen, destino), g in elegir_rutas(diario, len(calendario)).groupby(RUTA):
+    for (origen, destino), g in elegir_rutas(diario).groupby(RUTA):
         s = limpiar_ruta(g, calendario)
         s.insert(0, "destino", destino)
         s.insert(0, "origen", origen)

@@ -1,0 +1,3 @@
+modelo,familia,configuraciones_probadas,ajustes_totales,tiempo_total_s,parametros_entrenables,semillas,nota
+ingenuo_estacional,referencia,1,0,6.9,0,1,"determinista, sin parámetros"
+sarima,referencia,16,3672,588.4,1187,1,un modelo por ruta (216); determinista; tiempo de reloj en paralelo

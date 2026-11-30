@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parents[2]
 EXTERNOS = BASE / "data" / "externos"
 INICIO, FIN = "2021-01-01", "2024-12-31"   # cubre el horizonte después de 2023
 

@@ -94,6 +94,14 @@ def limpiar_ruta(g, calendario):
                 mad = np.median(np.abs(ventana - mediana))
                 atipico[i] = mad > 0 and 0.6745 * abs(pax[i] - mediana) / mad > UMBRAL
             previos.append(pax[i])
+        # Faltantes al inicio de la serie (aún sin días anteriores): mediana de los
+        # primeros 4 observados del mismo día de la semana. Solo afecta enero de 2021,
+        # dentro del entrenamiento, y evita huecos en las ventanas de rezagos.
+        idx = np.flatnonzero(calendario.dayofweek == dia)
+        vacios = idx[np.isnan(modelo[idx])]
+        observados = pax[idx][~faltante[idx]]
+        if len(vacios) and len(observados):
+            modelo[vacios] = np.median(observados[:4])
 
     return pd.DataFrame({
         "fecha": calendario, "dia_semana": calendario.dayofweek + 1,  # 1 = lunes
@@ -116,7 +124,6 @@ def construir(diario):
 def agregar_exogenas(base):
     calendario, festivos = variables_exogenas.construir()
     festivos.to_csv(variables_exogenas.EXTERNOS / "festivos_colombia.csv", index=False)
-    calendario = calendario.drop(columns=["dia_semana", "anio", "dia_mes", "semana_anio"])
     return base.merge(calendario, on="fecha", how="left", validate="many_to_one")
 
 

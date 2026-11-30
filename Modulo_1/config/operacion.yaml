@@ -1,0 +1,53 @@
+# Parámetros operativos del Módulo 1 (preguntas de negocio).
+# Etiquetas: NORMA (se cita la fuente primaria) | SUPUESTO (decisión de la empresa,
+# se revisa en el análisis de sensibilidad) | EMPIRICO (se calcula con los datos de
+# entrenamiento cuando se llegue a las preguntas de negocio).
+
+# Capacidad por clase de vehículo (pasajeros)
+capacidad_por_clase:
+  AUTOMOVIL: 4      # SUPUESTO
+  CAMPERO: 9        # SUPUESTO: el P95 observado de pasajeros por despacho es 9
+  CAMIONETA: 9      # SUPUESTO
+  MICROBUS: 19      # NORMA: Ley 769 de 2002, art. 2 (10 a 19 pasajeros)
+  BUSETA: 30        # NORMA: Ley 769 de 2002, art. 2 (20 a 30 pasajeros)
+  BUS: 40           # SUPUESTO
+
+ocupacion_objetivo: 0.85   # SUPUESTO
+
+# Tiempo de ciclo por ruta: el conjunto de datos no trae distancia ni duración.
+# EMPIRICO: distancia entre cabeceras (coordenadas DIVIPOLA) por estos factores.
+ciclo:
+  factor_tortuosidad: 1.35     # SUPUESTO
+  velocidad_media_kmh: 45      # SUPUESTO
+  tiempo_terminal_h: 0.5       # SUPUESTO, en cada extremo
+
+# Horas de operación por ruta. EMPIRICO: percentiles de HORA_DESPACHO.
+horas_operacion:
+  percentil_inicio: 0.025
+  percentil_fin: 0.975
+
+conductores:
+  # NORMA: Ley 2101 de 2021 (reducción gradual de la jornada semanal).
+  # Clave: fecha desde la que rige. Valor: horas semanales.
+  jornada_semanal_max_h:
+    "2021-01-01": 48   # Código Sustantivo del Trabajo, art. 161
+    "2023-07-15": 47   # rige en el periodo de prueba
+    "2024-07-15": 46
+    "2025-07-15": 44
+    "2026-07-15": 42
+  # NORMA: Código Sustantivo del Trabajo, art. 161 (jornada diaria ordinaria)
+  jornada_diaria_h: 8
+  # NORMA: Código Sustantivo del Trabajo, art. 172 (descanso dominical remunerado)
+  dias_trabajo_semana: 6
+  # NORMA: Resolución 315 de 2013 del Ministerio de Transporte, art. 6. Un trayecto
+  # de más de 8 horas entre origen y destino exige un segundo conductor.
+  horas_trayecto_segundo_conductor: 8
+  ausentismo: 0.08     # SUPUESTO
+
+# Costos (COP). SUPUESTOS para la pregunta 3.
+costos:
+  tarifa_promedio_por_pasajero: 45000
+  costo_vehiculo_dia: 350000
+  costo_conductor_dia: 120000
+  costo_arriendo_vehiculo_dia: 600000
+  costo_convenio_por_despacho: 400000

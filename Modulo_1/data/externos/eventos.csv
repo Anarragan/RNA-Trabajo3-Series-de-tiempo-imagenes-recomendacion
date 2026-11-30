@@ -1,0 +1,7 @@
+evento,inicio,fin,tipo,conocido_30_dias_antes,fuente
+eleccion_congreso_2022,2022-03-13,2022-03-13,eleccion,si,Registraduría Nacional del Estado Civil - calendario electoral Congreso 2022
+eleccion_presidencial_1v_2022,2022-05-29,2022-05-29,eleccion,si,Registraduría Nacional del Estado Civil - calendario electoral presidencial 2022
+eleccion_presidencial_2v_2022,2022-06-19,2022-06-19,eleccion,si,Registraduría Nacional del Estado Civil - calendario electoral presidencial 2022
+eleccion_autoridades_locales_2023,2023-10-29,2023-10-29,eleccion,si,Registraduría Nacional del Estado Civil - calendario electoral autoridades locales 2023
+paro_nacional_2021,2021-04-28,2021-06-15,intervencion,no,https://www.hchr.org.co/documentos/el-paro-nacional-2021-lecciones-aprendidas-para-el-ejercicio-del-derecho-de-reunion-pacifica-en-colombia/
+restricciones_covid_2021,2021-01-01,2021-02-28,intervencion,no,https://www.minsalud.gov.co/salud/publica/PET/Paginas/Documentos-Administrativos-covid-19.aspx

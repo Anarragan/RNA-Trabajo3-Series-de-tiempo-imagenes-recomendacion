@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parents[2]
 CARPETA = BASE / "data" / "mensual"
 COLUMNAS = ["TERMINAL", "MUNICIPIO_ORIGEN_RUTA", "MUNICIPIO_DESTINO_RUTA",
             "FECHA_DESPACHO", "TIPO_DESPACHO", "DESPACHOS", "PASAJEROS"]

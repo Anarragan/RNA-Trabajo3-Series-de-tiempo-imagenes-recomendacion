@@ -1,8 +1,8 @@
 """Variables exógenas de calendario: una fila por día. preparar_base.py las une a la base.
 
 Todas las variables se conocen con más de 30 días de anticipación (son de calendario).
-Las únicas excepciones son las columnas de intervención (paro_2021,
-restricciones_covid), que solo sirven para que el modelo no aprenda choques pasados
+Las únicas excepciones son las columnas de intervención (restricciones_covid),
+que solo sirven para que el modelo no aprenda choques pasados
 como demanda normal. En el horizonte de pronóstico valen 0.
 
 Festivos: Código Sustantivo del Trabajo, art. 177, modificado por la Ley 51 de 1983
@@ -22,10 +22,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parents[2]
 EXTERNOS = BASE / "data" / "externos"
 INICIO, FIN = "2021-01-01", "2024-12-31"   # cubre el horizonte después de 2023
-MAX_DIAS = 15                               # tope para "días hasta / desde festivo"
 
 FIJOS = {(1, 1): "Año Nuevo", (5, 1): "Día del Trabajo", (7, 20): "Independencia",
          (8, 7): "Batalla de Boyacá", (12, 8): "Inmaculada Concepción", (12, 25): "Navidad"}
@@ -77,25 +76,24 @@ def rachas(mascara):
     return ids
 
 
-def dias_a_evento(evento, hacia_adelante):
-    """Días hasta el próximo evento (o desde el último), con tope en MAX_DIAS."""
-    n = len(evento)
-    salida = np.full(n, MAX_DIAS)
-    ultimo = None
-    orden = range(n - 1, -1, -1) if hacia_adelante else range(n)
-    for i in orden:
-        if evento[i]:
-            ultimo = i
-        if ultimo is not None:
-            salida[i] = min(abs(ultimo - i), MAX_DIAS)
-    return salida
-
-
 def marcar_rangos(fechas, tabla, inicio="inicio", fin="fin"):
     marca = np.zeros(len(fechas), dtype=int)
     for _, r in tabla.iterrows():
         marca |= ((fechas >= r[inicio]) & (fechas <= r[fin])).to_numpy()
     return marca
+
+
+# Columnas que van a la base, agrupadas por la hipótesis que prueban (README).
+# H1 (día de la semana) usa dia_semana, que ya está en la base; la tendencia de H6
+# y la estacionalidad salen de "fecha".
+COLUMNAS = {
+    "H2 festivos y puentes": ["festivo", "nombre_festivo", "puente", "puente_salida",
+                              "puente_retorno"],
+    "H3 temporadas escolares": ["receso_escolar"],
+    "H4 Semana Santa": ["miercoles_santo", "jueves_santo", "domingo_pascua"],
+    "H5 fin de año": ["temporada_fin_anio", "navidad", "anio_nuevo"],
+    "H6 pospandemia": ["restricciones_covid"],
+}
 
 
 def construir():
@@ -106,75 +104,48 @@ def construir():
     fest = fest.groupby("fecha")["festivo"].agg(" / ".join).reset_index()
 
     cal = pd.DataFrame({"fecha": fechas})
-    cal["anio"], cal["mes"], cal["dia_mes"] = fechas.year, fechas.month, fechas.day
     cal["dia_semana"] = fechas.day_of_week + 1                 # 1 = lunes
-    cal["semana_anio"] = fechas.isocalendar().week.to_numpy()
-    angulo = 2 * np.pi * (fechas.day_of_year - 1) / 365.25
-    cal["sen_anual"], cal["cos_anual"] = np.sin(angulo), np.cos(angulo)
-    cal["tendencia"] = (fechas - fechas[0]).days / 365.25    # años desde el inicio
 
+    # Festivos y puentes
     cal = cal.merge(fest.rename(columns={"festivo": "nombre_festivo"}), on="fecha", how="left")
     cal["festivo"] = cal["nombre_festivo"].notna().astype(int)
-    cal["fin_de_semana"] = (cal["dia_semana"] >= 6).astype(int)
-
     # Puente: racha de 3 o más días seguidos de descanso (sábado, domingo o festivo)
     # que incluye al menos un festivo.
     descanso = ((cal["dia_semana"] >= 6) | (cal["festivo"] == 1)).to_numpy()
     racha = rachas(descanso)
-    cal["_racha"] = racha
-    info = cal[racha >= 0].groupby("_racha").agg(largo=("fecha", "size"), fest=("festivo", "max"))
-    es_puente = info.index[(info["largo"] >= 3) & (info["fest"] == 1)]
-    puente = np.isin(racha, es_puente)
-    cal["puente"] = puente.astype(int)
+    largo = pd.Series(racha[racha >= 0]).value_counts()
+    con_festivo = set(racha[cal["festivo"].to_numpy() == 1])
+    puente = np.array([r >= 0 and largo[r] >= 3 and r in con_festivo for r in racha])
     siguiente = np.r_[puente[1:], False]
-    anterior = np.r_[False, puente[:-1]]
-    cal["puente_salida"] = (~puente & siguiente).astype(int)   # día hábil antes del puente
-    cal["puente_retorno"] = (puente & ~siguiente).astype(int)  # último día del puente
-    cal["puente_post"] = (~puente & anterior).astype(int)      # día hábil después del puente
-    cal = cal.drop(columns="_racha")
+    cal["puente"] = puente.astype(int)
+    cal["puente_salida"] = (~puente & siguiente).astype(int)   # día hábil antes (viernes)
+    cal["puente_retorno"] = (puente & ~siguiente).astype(int)  # último día (lunes festivo)
 
-    es_festivo = cal["festivo"].to_numpy().astype(bool)
-    cal["dias_a_festivo"] = dias_a_evento(es_festivo, hacia_adelante=True)
-    cal["dias_desde_festivo"] = dias_a_evento(es_festivo, hacia_adelante=False)
-
-    # Semana Santa: del Domingo de Ramos al Domingo de Pascua
-    p = {a: pd.Timestamp(pascua(a)) for a in anios}
-    pas = cal["anio"].map(p)
-    desfase = (cal["fecha"] - pas).dt.days
-    cal["semana_santa"] = desfase.between(-7, 0).astype(int)
-    cal["miercoles_santo"] = (desfase == -4).astype(int)
-    cal["jueves_santo"] = (desfase == -3).astype(int)
-    cal["viernes_santo"] = (desfase == -2).astype(int)
-    cal["domingo_pascua"] = (desfase == 0).astype(int)
-
-    # Fin de año: del 15 de diciembre al 15 de enero (hipótesis H5)
-    md = cal["mes"] * 100 + cal["dia_mes"]
-    cal["temporada_fin_anio"] = ((md >= 1215) | (md <= 115)).astype(int)
-    cal["navidad"] = md.isin([1224, 1225]).astype(int)
-    cal["anio_nuevo"] = md.isin([1231, 101]).astype(int)
-
-    # Días de pago: quincena (15) y último día del mes, más el día siguiente
-    ultimo = cal["fecha"].dt.is_month_end
-    pago = (cal["dia_mes"] == 15) | ultimo
-    cal["dia_pago"] = (pago | pago.shift(1, fill_value=False)).astype(int)
-
-    # Recesos escolares (calendario A, Bogotá)
+    # Temporada escolar
     esc = pd.read_csv(EXTERNOS / "temporadas_escolares.csv", parse_dates=["inicio", "fin"])
     cal["receso_escolar"] = marcar_rangos(cal["fecha"], esc)
-    for tipo in ["semana_santa", "mitad_de_anio", "octubre", "fin_de_anio"]:
-        sub = esc[esc["receso"].str.startswith(tipo)]
-        cal[f"receso_{tipo}"] = marcar_rangos(cal["fecha"], sub)
 
-    # Eventos: elecciones (se conocen con anticipación) e intervenciones (no se conocen)
+    # Semana Santa
+    desfase = (fechas - fechas.year.map(lambda a: pd.Timestamp(pascua(a)))).days
+    cal["miercoles_santo"] = (desfase == -4).astype(int)
+    cal["jueves_santo"] = (desfase == -3).astype(int)
+    cal["domingo_pascua"] = (desfase == 0).astype(int)
+
+    # Evento: restricciones COVID de 2021 (intervención; vale 0 en la prueba)
     ev = pd.read_csv(EXTERNOS / "eventos.csv", parse_dates=["inicio", "fin"])
-    elec = ev[ev["tipo"] == "eleccion"].copy()
-    elec["inicio"] = elec["inicio"] - pd.Timedelta(days=1)   # se viaja el día anterior
-    cal["eleccion"] = marcar_rangos(cal["fecha"], elec)
-    cal["paro_2021"] = marcar_rangos(cal["fecha"], ev[ev["evento"] == "paro_nacional_2021"])
     cal["restricciones_covid"] = marcar_rangos(
         cal["fecha"], ev[ev["evento"] == "restricciones_covid_2021"])
 
-    return cal, fest[(fest["fecha"] >= INICIO) & (fest["fecha"] <= FIN)]
+    # Fin de año: del 15 de diciembre al 15 de enero, con el 25 y el 1 aparte
+    md = fechas.month * 100 + fechas.day
+    cal["temporada_fin_anio"] = ((md >= 1215) | (md <= 115)).astype(int)
+    cal["navidad"] = (md == 1225).astype(int)
+    cal["anio_nuevo"] = (md == 101).astype(int)
+    # H3 y H5 separadas: el receso de fin de año ya lo marca temporada_fin_anio
+    cal.loc[cal["temporada_fin_anio"] == 1, "receso_escolar"] = 0
+
+    columnas = ["fecha"] + [c for grupo in COLUMNAS.values() for c in grupo]
+    return cal[columnas], fest[(fest["fecha"] >= INICIO) & (fest["fecha"] <= FIN)]
 
 
 if __name__ == "__main__":

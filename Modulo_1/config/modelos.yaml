@@ -1,0 +1,68 @@
+# Parámetros de los experimentos del Módulo 1 (modelos de referencia y redes).
+# Cualquier valor se cambia sin editar código, desde la línea de comandos:
+#   python main.py --modo demo --set demo.config.lr=0.003 --set demo.config.capas=2
+# Las reglas de comparación justa (datos, particiones, orígenes, métricas) están en
+# src/comun.py y no se configuran aquí.
+
+sarima:
+  p: [0, 1, 2, 3]
+  q: [0, 1]
+  P: [0, 1]
+  d: 0
+  D: 1
+  Q: 1
+  s: 7
+
+redes:
+  familias: [mlp, gru]
+  epocas_max: 40
+  paciencia: 6
+  paso_origenes_gpu: 1     # un origen de entrenamiento por día
+  paso_origenes_cpu: 3     # uno cada 3 días (costo en CPU)
+  ventanas: [7, 14, 21, 28]
+  tiempo_max_s: null       # tope de tiempo por entrenamiento (null = sin tope)
+
+busqueda:                  # optimización bayesiana (Optuna, TPE); igual para MLP y GRU
+  intentos: 30
+  semilla: 0
+  comun:                   # mismos rangos para las dos redes
+    lr: [0.0001, 0.01]               # escala logarítmica
+    optimizador: [adam, adamw]
+    weight_decay: [0.000001, 0.001]  # escala logarítmica
+    dropout: [0.0, 0.4]
+    lote: [128, 256, 512]
+    emb: [4, 8, 16]
+  mlp:
+    capas: [1, 3]
+    unidades: [32, 64, 128, 256]
+  gru:
+    capas: [1, 2]
+    unidades: [16, 32, 64, 128]
+
+semillas:
+  n: 30
+
+# Errores guardados para recalcular cualquier cuantil sin reentrenar (preguntas de negocio)
+cuantiles_guardados: {desde: 0.50, hasta: 0.99, paso: 0.01}
+
+demo:                      # menos de 2 minutos en CPU con cualquier configuración
+  familia: gru
+  rutas: 50                # las 50 rutas con más pasajeros en el entrenamiento
+  epocas_max: 15
+  paciencia: 3
+  paso_origenes: 3
+  tiempo_max_s: 60         # el entrenamiento se corta aquí aunque falten épocas
+  semilla: 0
+  # Configuración de la red. null = la mejor encontrada en la búsqueda
+  # (resultados/redes/<familia>_mejor.json); si no existe, se usan estos valores.
+  usar_mejor: true
+  config:
+    ventana: 14
+    lr: 0.001
+    optimizador: adam
+    weight_decay: 0.0001
+    dropout: 0.1
+    lote: 256
+    emb: 8
+    capas: 1
+    unidades: 64

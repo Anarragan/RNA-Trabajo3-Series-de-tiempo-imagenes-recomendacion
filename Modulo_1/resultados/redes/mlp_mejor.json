@@ -1,0 +1,25 @@
+{
+  "familia": "mlp",
+  "config": {
+    "ventana": 14,
+    "lr": 0.0002857354959985535,
+    "optimizador": "adamw",
+    "weight_decay": 3.217370843778384e-06,
+    "dropout": 0.14382672016176334,
+    "lote": 128,
+    "emb": 16,
+    "capas": 2,
+    "unidades": 256
+  },
+  "epoca": 31,
+  "mae_validacion": 79.44467835804468,
+  "parametros": 287646,
+  "intentos": 30,
+  "segundos_busqueda": 1394.6,
+  "paso_origenes": 1,
+  "entrenamiento": {
+    "epocas_max": 40,
+    "paciencia": 6,
+    "tiempo_max": null
+  }
+}

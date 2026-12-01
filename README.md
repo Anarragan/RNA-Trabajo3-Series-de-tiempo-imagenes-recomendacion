@@ -73,15 +73,30 @@ Eso hace que la empresa sepa cuantos vehivulos despachar y con cuantos conductor
 5. Modelos de referencia:
  estacional ingenuo de 7 dias y SAMIRA (lineal). Resultados y metricas en /resultados.
 
-6. Redes neuronales:
+6. Redes neuronales: MLP con ventanas de rezagos y GRU (`src/redes/`).
 
+- Modelo global: una red para todas las rutas, con la ruta como embedding. Una red por ruta tendría unos 730 días de entrenamiento y multiplicaría por 216 la búsqueda y las 30 semillas; el modelo global además aprende de todas las rutas los efectos comunes (puentes, fin de año).
+- Entradas iguales para las dos: ventana de L días de `pasajeros_modelo` escalado + calendario de esos días, calendario de los 30 días a pronosticar y la ruta. Salida directa de los 30 días. El MLP aplana la ventana; la GRU la recorre día a día.
+- Escalado lineal por ruta (media y desviación solo con el entrenamiento) que se deshace antes de evaluar. Al ser lineal, el ingenuo y el SARIMA darían el mismo pronóstico con o sin él, así que no altera la comparación.
+- Ventanas por ruta, sin mezclar rutas; todas las longitudes L se evalúan sobre las mismas fechas objetivo. Los días con `faltante = 1` no entran en la pérdida; los atípicos sí (muchos son puentes reales).
+- Búsqueda: optimización bayesiana (Optuna, TPE) con el mismo presupuesto para las dos redes: mismo número de intentos, mismo muestreador, mismas épocas máximas y paciencia, mismos rangos en los hiperparámetros comunes y mismo criterio (MAE en validación, como el SARIMA). Solo cambian capas y unidades, propias de cada arquitectura.
+- Final: la mejor configuración se reentrena con 30 semillas (entrenamiento + validación) y se evalúa una sola vez en prueba. Se reporta media, desviación, mejor y peor valor. El q90 se obtiene con los errores en validación, como en el ingenuo.
+- Curva de aprendizaje y arquitectura: `curvas.py` repite una vez el entrenamiento de la mejor configuración (misma semilla de la búsqueda) y guarda la pérdida por época con la época de parada y las capas con sus dimensiones y parámetros. No cambia los resultados.
+- Presupuesto, tiempo y parámetros entrenables de todos los modelos: `resultados/presupuesto.csv`.
 
+Se ejecutan con `main.py` (ver Ejecución). Cada script también corre solo: `python busqueda.py gru`, `python semillas.py gru` (con `--rapido` se hace una prueba corta) y `python curvas.py gru`.
 
+Salidas en `resultados/redes/`: `<familia>_busqueda.csv` (todas las configuraciones probadas), `<familia>_mejor.json`, `<familia>_semillas.csv` y `<familia>_resumen.csv` (30 semillas), `<familia>_predicciones.csv.gz`, `<familia>_margenes.csv.gz`, `<familia>_curva.csv` y `<familia>_arquitectura.csv`. Resultados: pendientes del entrenamiento en Kaggle.
 
+7. Función de pérdida:
+   - Pronóstico puntual con pérdida L1 (error absoluto) enmascarada: solo cuentan los días con `faltante = 0`. Minimizar la L1 equivale a la máxima verosimilitud bajo un error de Laplace, y su solución es la mediana condicional de los pasajeros.
+   - Por qué no Poisson, aunque la variable es un conteo: Poisson supone varianza igual a la media, y en el entrenamiento la varianza es en mediana 36 veces la media (por ruta y día de la semana; entre 9 y 163 veces en el 80 % central). Con conteos de cientos de pasajeros (352 en promedio) la naturaleza discreta pesa poco y lo que domina es la sobredispersión y los picos de puentes; la L1 es robusta a esos picos y no supone una varianza.
+   - Cuantil alto P90 = pronóstico + cuantil 0,9 de los errores en validación, por ruta y semana del horizonte (igual en el ingenuo y en las redes; en el SARIMA sale de su desviación de pronóstico). Se evalúa con la pérdida cuantílica (pinball), que es la generalización de la L1 a cualquier cuantil: con τ = 0,5 es la mitad de la L1.
 
-
-
-
+8. Evaluación (`src/evaluacion/evaluar.py`, métricas en `src/comun.py`):
+   - Particiones temporales y origen rodante cada 30 días con horizonte de 30 días (ver Partición).
+   - MAE, RMSE, MASE, WAPE, cobertura del q90 y pérdida cuantílica, por ruta y agregados, y por bloque del horizonte (días 1–7, 8–14, 15–30) y por día h. MASE divide el error de cada ruta por el MAE del ingenuo de 7 días dentro del entrenamiento, así es comparable entre rutas de distinto tamaño.
+   - Se calcula desde las predicciones guardadas, sin reentrenar. Las redes se resumen sobre las 30 semillas (media, desviación, mejor y peor). Resultados en `resultados/evaluacion/`.
 
 - Qué permite construir la base:
 
@@ -91,7 +106,6 @@ Eso hace que la empresa sepa cuantos vehivulos despachar y con cuantos conductor
    | Modelo estadístico | SARIMA(p, d, q)(P, D, Q)₇ sobre `pasajeros_modelo`, sin variables exógenas: el valor de cada día es una combinación lineal de valores y errores pasados de la misma ruta, con ciclo semanal (s = 7) |
    | MLP y LSTM/GRU/Conv1D | ventanas de rezagos de `pasajeros_modelo` + calendario del día a pronosticar (conocido 30 días antes). Al tener 216 rutas con la misma estructura se puede entrenar un modelo por ruta o uno global con la ruta (`origen`, `destino`) como entrada |
    | Partición (`src/comun.py`) | entrenamiento ene 2021 – dic 2022, validación ene – jun 2023 (elegir configuraciones), prueba jul – dic 2023 (incluye puentes de agosto, octubre y noviembre y el fin de año 2023) |
-
 - Insumos para las preguntas de negocio:
 
    | Pregunta | Qué se usa | De dónde sale |

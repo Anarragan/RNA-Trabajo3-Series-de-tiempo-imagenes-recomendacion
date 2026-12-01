@@ -36,13 +36,23 @@ conductores:
     "2025-07-15": 44
     "2026-07-15": 42
   # NORMA: Código Sustantivo del Trabajo, art. 161 (jornada diaria ordinaria)
+  # DECISIÓN: se planea solo con jornada ordinaria, sin las hasta 2 horas extra diarias que
+  # permite el CST: las extras son un margen para imprevistos, no capacidad de planeación,
+  # y tienen recargo. Por eso la plantilla es mayor que si se contaran extras.
+  # El relevo que va a bordo sin conducir cuenta como jornada (a disposición del empleador).
   jornada_diaria_h: 8
   # NORMA: Código Sustantivo del Trabajo, art. 172 (descanso dominical remunerado)
   dias_trabajo_semana: 6
   # NORMA: Resolución 315 de 2013 del Ministerio de Transporte, art. 6. Un trayecto
   # de más de 8 horas entre origen y destino exige un segundo conductor.
   horas_trayecto_segundo_conductor: 8
-  ausentismo: 0.08     # SUPUESTO
+  # FUENTE: estudio de ausentismo por motivos de salud en operadores de buses del sistema
+  # masivo de Cali (2.700 incapacidades): tiempo perdido = 2,3 % del tiempo programado.
+  # PENDIENTE: completar la cita (autores, revista, año). Solo mide causas médicas.
+  ausentismo: 0.023
+  # Referente sectorial que incluye ausencias no médicas (permisos, faltas): 6,6 %.
+  # PENDIENTE: fuente primaria. Se usa solo para mostrar la sensibilidad.
+  ausentismo_alto: 0.066
 
 # Costos (COP). SUPUESTOS para la pregunta 3.
 costos:
@@ -51,3 +61,24 @@ costos:
   costo_conductor_dia: 120000
   costo_arriendo_vehiculo_dia: 600000
   costo_convenio_por_despacho: 400000
+
+# Análisis de las preguntas de negocio (src/negocio/preguntas.py)
+analisis:
+  cuantil_plan: 0.90                 # cuantil alto con el que se dimensiona (P1, P2, P4)
+  # Margen del cuantil multiplicado por el factor del tipo de día (normal, festivo/puente,
+  # fin de año, día bajo), estimado con la historia (src/recalibracion.py). Corrige la
+  # subcobertura en temporadas sin reentrenar. false = margen original.
+  recalibrar_temporada: true
+  sensibilidad:
+    demanda: [0.8, 0.9, 1.0, 1.1, 1.2]   # factores sobre el pronóstico (P1 pide +-10 %)
+    variacion_parametros: 0.10           # +-10 % a cada parámetro operativo (tornado)
+  # P3: cuantiles con los que se prueba dimensionar ("puntual" = el pronóstico tal cual)
+  cuantiles_plan: [0.50, 0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 0.99]
+  # P3: costo de un pasajero sin atender = multiplo x tarifa_promedio_por_pasajero
+  # (1 = solo el ingreso perdido; >1 agrega penalidad por servicio / reputación)
+  multiplos_costo_faltante: [0.25, 0.5, 1, 2, 4, 8]
+  # P4: temporada alta dentro del horizonte de prueba y columna que la marca
+  temporada:
+    origen: "2023-11-27"             # decisión que cubre 28 nov - 27 dic 2023
+    columna: temporada_fin_anio
+  dias_anio: 365                     # una unidad propia se paga todo el año

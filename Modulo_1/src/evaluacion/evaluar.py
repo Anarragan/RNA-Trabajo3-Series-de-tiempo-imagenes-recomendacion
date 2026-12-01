@@ -15,15 +15,24 @@ Salida en resultados/evaluacion/:
   metricas_por_ruta.csv    por ruta (redes: media de las semillas)
   metricas_por_bloque.csv  por bloque del horizonte (días 1-7, 8-14, 15-30)
   error_por_h.csv          MAE, MASE y WAPE por día del horizonte (h = 1..30)
+  cobertura_por_tipo.csv   cobertura y pinball del q90 por tipo de día, original y
+                           recalibrado (src/recalibracion.py)
+  recalibracion_factores.csv          factores por tipo de día y cuantil (historia <= 2023-06-30)
+  recalibracion_comparacion.csv       original vs. multiplicativo (elegido) vs. aditivo
+
+Las métricas *_recal usan el q90 recalibrado por tipo de día (sin reentrenar): mismo
+pronóstico puntual, el margen se multiplica por el factor del tipo de día.
 """
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from comun import (BLOQUES_HORIZONTE, CUANTIL, RESULTADOS, RUTA,  # noqa: E402
-                   bloque_horizonte, metricas)
+from comun import (BLOQUES_HORIZONTE, CUANTIL, FIN_VALIDACION, RESULTADOS, RUTA,  # noqa: E402
+                   bloque_horizonte, escala_mase, metricas)
+import recalibracion as rc  # noqa: E402
 
 SALIDA = RESULTADOS / "evaluacion"
 MODELOS = {
@@ -50,8 +59,34 @@ def por_semilla(pred, por):
                       for s, g in pred.groupby("semilla")], ignore_index=True)
 
 
+def recalibrar(pred, variante="multiplicativo"):
+    """Misma tabla con el q90 recalibrado por tipo de día."""
+    margen = (pred["q90"] - pred["pronostico"]).to_numpy()
+    if variante == "multiplicativo":
+        nuevo = rc.recalibrar_margen(margen, pred["fecha"], CUANTIL)
+    else:   # aditivo: desplazamiento en unidades de la escala del MASE (sensibilidad)
+        f = rc.factores(FIN_VALIDACION)
+        d = f[np.isclose(f["cuantil"], CUANTIL)].set_index("tipo")["desplazamiento"]
+        esc = pred.join(escala_mase(), on=RUTA)["escala_mase"].to_numpy()
+        nuevo = margen + pred["fecha"].map(rc.calendario()).map(d).fillna(0).to_numpy() * esc
+    return pred.assign(q90=np.maximum(pred["pronostico"].to_numpy() + nuevo, 0))
+
+
+def cobertura_tipo(pred, modelo, variante):
+    ev = pred[pred["faltante"] == 0]
+    tipo = ev["fecha"].map(rc.calendario()).fillna("normal")
+    u = ev["pasajeros"] - ev["q90"]
+    t = pd.DataFrame({"semilla": ev["semilla"], "tipo": tipo, "cubre": u <= 0,
+                      "pinball": np.maximum(CUANTIL * u, (CUANTIL - 1) * u)})
+    todos = t.assign(tipo="todos")
+    r = pd.concat([t, todos]).groupby(["tipo", "semilla"])[["cubre", "pinball"]].mean()
+    r = r.groupby("tipo").mean().join(t.groupby("tipo").size().rename("n_por_semilla")
+                                      / t["semilla"].nunique())
+    return r.reset_index().rename(columns={"cubre": "cobertura_q90", "pinball": "pinball_q90"})         .assign(modelo=modelo, q90=variante)
+
+
 def main():
-    agregadas, rutas, bloques, horizonte = [], [], [], []
+    agregadas, rutas, bloques, horizonte, tipos = [], [], [], [], []
     for modelo, archivo in MODELOS.items():
         if not archivo.exists():
             print(f"{modelo}: sin predicciones todavía ({archivo.name}), se omite")
@@ -66,8 +101,16 @@ def main():
         dist = (m["cobertura_q90"] - CUANTIL).abs()
         res.loc["cobertura_q90", ["mejor", "peor"]] = [m["cobertura_q90"][dist.idxmin()],
                                                        m["cobertura_q90"][dist.idxmax()]]
+        cal = recalibrar(pred)
+        mc = por_semilla(cal, [])[["cobertura_q90", "pinball_q90"]].add_suffix("_recal")
+        res = pd.concat([res, pd.DataFrame({"media": mc.mean(), "desviacion": mc.std(ddof=1),
+                                            "mejor": mc.min(), "peor": mc.max()})
+                         .fillna({"desviacion": 0.0})])
         agregadas.append(res.rename_axis("metrica").reset_index()
                          .assign(modelo=modelo, semillas=n_sem))
+        for variante, tabla in [("original", pred), ("multiplicativo", cal),
+                                ("aditivo", recalibrar(pred, "aditivo"))]:
+            tipos.append(cobertura_tipo(tabla, modelo, variante))
         rutas.append(por_semilla(pred, RUTA).groupby(RUTA)[METRICAS].mean()
                      .reset_index().assign(modelo=modelo))
         b = por_semilla(pred, ["bloque"]).groupby("bloque", observed=True)[METRICAS]
@@ -86,6 +129,11 @@ def main():
     bl = pd.concat(bloques)
     bl.to_csv(SALIDA / "metricas_por_bloque.csv", index=False)
     pd.concat(horizonte).to_csv(SALIDA / "error_por_h.csv", index=False)
+    ti = pd.concat(tipos)
+    ti[ti["q90"] != "aditivo"].to_csv(SALIDA / "cobertura_por_tipo.csv", index=False)
+    ti[ti["tipo"] == "todos"].pivot(index="modelo", columns="q90",
+                                    values=["cobertura_q90", "pinball_q90"])         .to_csv(SALIDA / "recalibracion_comparacion.csv")
+    rc.factores(FIN_VALIDACION).to_csv(SALIDA / "recalibracion_factores.csv", index=False)
 
     print("\nPrueba (jul - dic 2023), todas las rutas (media de las semillas en las redes):")
     print(ag.pivot(index="modelo", columns="metrica", values="media")[METRICAS]

@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from comun import (CUANTIL, FIN_VALIDACION, HORIZONTE, ORIGENES_PRUEBA,  # noqa: E402
                    ORIGENES_VALIDACION, RESULTADOS, RUTA, leer_base, metricas,
                    registrar_presupuesto)
+import configuracion  # noqa: E402
 
 SALIDA = RESULTADOS / "modelos_referencia"
 
@@ -39,14 +40,26 @@ def pronostico(serie, t, fin):
     return fechas, k, serie.reindex(fechas - pd.to_timedelta(7 * k, unit="D")).to_numpy()
 
 
-def margen_q90(serie, observado, hasta):
-    """Cuantil 90 % del error y - ŷ por cada k, con datos hasta 'hasta'."""
+def margen_q90(serie, observado, hasta, nivel=CUANTIL):
+    """Cuantil 'nivel' del error y - ŷ por cada k, con datos hasta 'hasta'."""
     s, real = serie[serie.index <= hasta], observado[observado.index <= hasta]
     margen = {}
     for k in range(1, int(np.ceil(HORIZONTE / 7)) + 1):
         e = (real - s.shift(7 * k)).dropna().to_numpy()
-        margen[k] = np.quantile(e, CUANTIL) if len(e) else 0.0
+        margen[k] = np.quantile(e, nivel) if len(e) else 0.0
     return margen
+
+
+def margenes(base, hasta, niveles):
+    """Márgenes para una grilla de cuantiles (preguntas de negocio sin reentrenar)."""
+    filas = []
+    for (o, d), g in base.groupby(RUTA):
+        g = g.set_index("fecha").sort_index()
+        obs = g["pasajeros"].where(g["faltante"] == 0)
+        for nivel in niveles:
+            for k, m in margen_q90(g["pasajeros_modelo"], obs, hasta, nivel).items():
+                filas.append((o, d, k, nivel, m))
+    return pd.DataFrame(filas, columns=RUTA + ["k", "cuantil", "margen"])
 
 
 def predecir_ruta(g, origenes_, fin):
@@ -79,6 +92,8 @@ def predecir(base, origenes_, fin):
 
 
 if __name__ == "__main__":
+    a = configuracion.argumentos().parse_args()
+    niveles = configuracion.cuantiles(configuracion.cargar(a.set, a.config))
     inicio = time.perf_counter()
     base = leer_base()
     val = predecir(base, ORIGENES_VALIDACION, FIN_VALIDACION)
@@ -89,6 +104,8 @@ if __name__ == "__main__":
     SALIDA.mkdir(parents=True, exist_ok=True)
     prueba.to_csv(SALIDA / "ingenuo_predicciones.csv", index=False)
     metricas(prueba, RUTA).to_csv(SALIDA / "ingenuo_metricas.csv", index=False)
+    margenes(base, ORIGENES_PRUEBA[0], niveles).to_csv(SALIDA / "ingenuo_margenes.csv",
+                                                       index=False)
     registrar_presupuesto("ingenuo_estacional", "referencia", configuraciones=1, ajustes=0,
                           segundos=segundos, parametros=0, semillas=1,
                           nota="determinista, sin parámetros")

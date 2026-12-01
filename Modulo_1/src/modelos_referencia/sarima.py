@@ -35,11 +35,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from comun import (CUANTIL, FIN_ENTRENAMIENTO, FIN_PRUEBA, FIN_VALIDACION,  # noqa: E402
                    HORIZONTE, ORIGENES_PRUEBA, ORIGENES_VALIDACION, RESULTADOS, RUTA,
                    leer_base, metricas, registrar_presupuesto)
+import configuracion  # noqa: E402
 
 SALIDA = RESULTADOS / "modelos_referencia"
-S = 7
-GRILLA = [((p, 0, q), (P, 1, 1, S))
-          for p, q, P in itertools.product([0, 1, 2, 3], [0, 1], [0, 1])]
+
+
+def grilla(conf):
+    """Órdenes candidatos (config/modelos.yaml, sección sarima)."""
+    c = conf["sarima"]
+    return [((p, c["d"], q), (P, c["D"], c["Q"], c["s"]))
+            for p, q, P in itertools.product(c["p"], c["q"], c["P"])]
 
 
 def ajustar(y, orden, estacional):
@@ -60,16 +65,18 @@ def pronosticar(res, y, g, origenes_, fin):
         fechas = fechas[dentro]
         media = f.predicted_mean.to_numpy()[dentro]
         alto = f.conf_int(alpha=2 * (1 - CUANTIL)).iloc[:, 1].to_numpy()[dentro]
+        desv = f.se_mean.to_numpy()[dentro]  # permite cualquier cuantil sin reajustar
         filas.append(pd.DataFrame({
             "fecha_origen": t, "fecha": fechas, "h": (fechas - t).days,
             "pronostico": np.maximum(media, 0), "q90": np.maximum(alto, 0),
+            "desv": desv,
             "pasajeros": g["pasajeros"].reindex(fechas).to_numpy(),
             "faltante": g["faltante"].reindex(fechas).to_numpy(),
         }))
     return pd.concat(filas, ignore_index=True)
 
 
-def predecir_ruta(o, d, g):
+def predecir_ruta(o, d, g, GRILLA):
     g = g.set_index("fecha").sort_index().asfreq("D")
     y = g["pasajeros_modelo"].astype(float)
 
@@ -93,17 +100,19 @@ def predecir_ruta(o, d, g):
     pred.insert(0, "destino", d)
     pred.insert(0, "origen", o)
     info = {"origen": o, "destino": d, "p": orden[0], "d": orden[1], "q": orden[2],
-            "P": estacional[0], "D": estacional[1], "Q": estacional[2], "s": S,
+            "P": estacional[0], "D": estacional[1], "Q": estacional[2], "s": estacional[3],
             "mae_validacion": mae_val, "parametros": len(final.params), "ajustes": ajustes}
     return pred, info
 
 
 if __name__ == "__main__":
+    a = configuracion.argumentos().parse_args()
+    GRILLA = grilla(configuracion.cargar(a.set, a.config))
     inicio = time.perf_counter()
     base = leer_base()
     rutas = list(base.groupby(RUTA))
     print(f"SARIMA: {len(rutas)} rutas x {len(GRILLA)} órdenes...", flush=True)
-    salidas = Parallel(n_jobs=-1)(delayed(predecir_ruta)(o, d, g) for (o, d), g in rutas)
+    salidas = Parallel(n_jobs=-1)(delayed(predecir_ruta)(o, d, g, GRILLA) for (o, d), g in rutas)
     segundos = time.perf_counter() - inicio  # tiempo de reloj con todos los núcleos
 
     pred = pd.concat([p for p, _ in salidas], ignore_index=True)

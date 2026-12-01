@@ -13,6 +13,7 @@ Cualquier parámetro de config/modelos.yaml se cambia sin editar código:
   python main.py --modo demo --set demo.familia=mlp --set demo.config.capas=2
   python main.py --modo completo --set busqueda.intentos=20 --set semillas.n=30
 """
+import os
 import subprocess
 import sys
 import time
@@ -37,17 +38,19 @@ PASOS = {
 
 def correr(carpeta, args, extra):
     print(f"\n=== {' '.join(args)} ===", flush=True)
-    r = subprocess.run([sys.executable, *args, *extra], cwd=SRC / carpeta)
+    entorno = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}  # consola Windows
+    r = subprocess.run([sys.executable, *args, *extra], cwd=SRC / carpeta, env=entorno)
     if r.returncode != 0:
         raise SystemExit(f"Falló: {' '.join(args)}")
 
 
 def app(conf, a):
     """Entrena el modelo final de la mejor red si falta y abre la aplicación (Streamlit)."""
-    import pandas as pd
-    m = pd.read_csv(RAIZ / "resultados" / "evaluacion" / "metricas_agregadas.csv")
-    mae = m[m["metrica"] == "MAE"].set_index("modelo")["media"]
-    mejor = mae[mae.index.isin(conf["redes"]["familias"])].idxmin()
+    import json
+    val = {r: json.loads((RAIZ / "resultados" / "redes" / f"{r}_mejor.json").read_text(
+        encoding="utf-8"))["mae_validacion"] for r in conf["redes"]["familias"]
+        if (RAIZ / "resultados" / "redes" / f"{r}_mejor.json").exists()}
+    mejor = min(val, key=val.get)          # mejor red por MAE de VALIDACIÓN, no de prueba
     if not (RAIZ / "resultados" / "redes" / f"{mejor}_modelo.pt").exists():
         print(f"Falta el modelo final de {mejor}: se entrena una vez (minutos).")
         correr("redes", ["final.py", mejor], ["--config", a.config])

@@ -11,11 +11,13 @@ Las fórmulas de flota y conductores están en src/negocio/flota.py y los demás
 operativos en config/operacion.yaml.
 """
 import copy
+import json
 import math
 import sys
 from pathlib import Path
 
 import altair as alt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -25,7 +27,8 @@ for p in ["src", "src/redes", "src/negocio"]:
 import final  # noqa: E402
 import flota  # noqa: E402
 import preparacion as prep  # noqa: E402
-from comun import RESULTADOS, RUTA  # noqa: E402
+import recalibracion as rc  # noqa: E402
+from comun import FIN_PRUEBA, RESULTADOS, RUTA  # noqa: E402
 
 AZUL, NARANJA = "#2a78d6", "#eb6834"
 st.set_page_config(page_title="Pronóstico y flota", layout="wide")
@@ -33,10 +36,11 @@ st.set_page_config(page_title="Pronóstico y flota", layout="wide")
 
 @st.cache_resource
 def cargar():
-    m = pd.read_csv(RESULTADOS / "evaluacion" / "metricas_agregadas.csv")
-    mae = m[m["metrica"] == "MAE"].set_index("modelo")["media"]
-    redes = [r for r in mae.sort_values().index
-             if r in ("mlp", "gru") and final.ruta_modelo(r).exists()]
+    # mejor red por MAE de VALIDACIÓN (la prueba no elige nada)
+    val = {r: json.loads((RESULTADOS / "redes" / f"{r}_mejor.json").read_text(
+        encoding="utf-8"))["mae_validacion"] for r in ("mlp", "gru")
+        if (RESULTADOS / "redes" / f"{r}_mejor.json").exists()}
+    redes = [r for r in sorted(val, key=val.get) if final.ruta_modelo(r).exists()]
     if not redes:
         return None
     paquete, datos = final.cargar_modelo(redes[0]), prep.cargar()
@@ -48,8 +52,11 @@ def cargar():
 
 @st.cache_data
 def pronostico(cuantil):
-    _, paquete, datos, _, _, nombres = cargar()
+    _, paquete, datos, op, _, nombres = cargar()
     t = final.pronosticar(paquete, cuantil=cuantil, datos=datos).rename(columns={"q90": "plan"})
+    if op["analisis"].get("recalibrar_temporada", True):   # mismo P90 que el informe
+        t["plan"] = np.maximum(t["pronostico"] + rc.recalibrar_margen(
+            (t["plan"] - t["pronostico"]).to_numpy(), t["fecha"], cuantil, FIN_PRUEBA), 0)
     t = t.join(nombres, on=RUTA)
     t["ruta"] = t["nombre_origen"] + " → " + t["nombre_destino"]
     return t
@@ -81,15 +88,13 @@ st.title("Pronóstico de pasajeros y flota para los próximos 30 días")
 st.caption(f"Del {inicio:%d/%m/%Y} al {inicio + pd.Timedelta(days=29):%d/%m/%Y} · "
            f"modelo {red.upper()} (el de menor error en la prueba)")
 
-with st.sidebar:
-    ruta = st.selectbox("Ruta", sorted(pronostico(0.9)["ruta"].unique()))
-    st.divider()
-    st.subheader("Supuestos del plan")
-    cuantil = st.slider("Cuantil para planear", 0.50, 0.99, 0.90, 0.01,
-                        help="0.50: la demanda supera el plan la mitad de los días. "
-                             "0.90: solo 1 de cada 10 días la demanda supera el plan.")
-    ocupacion = st.slider("Ocupación objetivo", 0.50, 1.00, ocup_base, 0.05,
-                          help="Fracción de los puestos de cada vehículo que se planea llenar.")
+c = st.columns([2, 1, 1])
+ruta = c[0].selectbox("Ruta", sorted(pronostico(0.9)["ruta"].unique()))
+cuantil = c[1].slider("Cuantil para planear", 0.50, 0.99, 0.90, 0.01,
+                      help="0.50: la demanda supera el plan la mitad de los días. "
+                           "0.90: solo 1 de cada 10 días la demanda supera el plan.")
+ocupacion = c[2].slider("Ocupación objetivo", 0.50, 1.00, ocup_base, 0.05,
+                        help="Fracción de los puestos de cada vehículo que se planea llenar.")
 
 t = pronostico(round(cuantil, 2))
 rutas, pares, total, op = dimensionar(t, ocupacion)
@@ -113,14 +118,29 @@ st.caption(f"Línea: pronóstico. Banda: hasta el cuantil {cuantil:.2f}, que es 
            "que se calcula la flota.")
 
 # 2) lo que necesita la ruta
-st.subheader("Lo que necesita esta ruta")
+o, d = ruta.split(" → ")
+st.subheader(f"Lo que necesita la operación {o} ↔ {d} (ida y vuelta)")
 c = st.columns(3)
-c[0].metric("Despachos por día (promedio)", f"{rr['despachos'].mean():,.0f}")
+c[0].metric(f"Despachos por día {o} → {d}", f"{rr['despachos'].mean():,.1f}",
+            help="Promedio de los 30 días.")
 c[1].metric("Vehículos requeridos", f"{int(pp['vehiculos'].max()):,}",
-            help="Día de mayor necesidad. Los vehículos de ida regresan por la ruta de vuelta, "
-                 "así que el número vale para los dos sentidos.")
+            help="Día de mayor necesidad. Un vehículo que va regresa por la ruta contraria, "
+                 "así que estos vehículos cubren los dos sentidos.")
 c[2].metric("Conductores requeridos", f"{plantilla(pp['en_servicio'].max(), op):,}",
-            help="Incluye descanso semanal y ausentismo. Ida y vuelta juntas.")
+            help="Cubren los dos sentidos. Incluye descanso semanal y ausentismo.")
+x = rr.iloc[0]
+cond = op["conductores"]
+st.caption(
+    f"Cómo se calcula: {x['clase'].lower()} de {x['capacidad']:.0f} puestos llenado al "
+    f"{ocupacion:.0%} → {x['cupo']:.0f} pasajeros por despacho. Trayecto de {x['t_viaje_h']:.1f} h"
+    + (f" (más de {cond['horas_trayecto_segundo_conductor']} h: van 2 conductores, Res. 315 de 2013)"
+       if x["segundo_conductor"] else "")
+    + f"; cada vehículo hace "
+    + (f"{x['vueltas']:.0f} vuelta(s) por día" if x["vueltas"] >= 1
+       else f"1 vuelta cada {1 / x['vueltas']:.0f} días")
+    + f" dentro del horario de despacho observado ({x['ventana_h']:.0f} h). Cada conductor "
+    f"trabaja máximo {flota.horas_turno(op, rr['fecha']).iloc[0]:.1f} h ordinarias al día y "
+    f"descansa 1 día por semana; ausentismo {cond['ausentismo']:.1%}.")
 dias = rr[["fecha", "despachos"]].merge(pp[["fecha", "vehiculos"]], on="fecha").melt(
     "fecha", var_name="serie", value_name="cantidad")
 dias["serie"] = dias["serie"].map({"despachos": "Despachos", "vehiculos": "Vehículos"})

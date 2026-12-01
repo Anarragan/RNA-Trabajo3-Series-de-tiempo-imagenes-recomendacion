@@ -11,9 +11,10 @@ Fórmulas (ruta r, día d; D = demanda planeada, pronóstico puntual o cuantil a
   despachos(r,d)  = ceil( D(r,d) / (capacidad_r * ocupacion_objetivo) )
   t_viaje_r       = distancia_r * factor_tortuosidad / velocidad_media          (h, un sentido)
   ciclo_r         = 2 * (t_viaje_r + tiempo_terminal)                       (ida y vuelta, h)
-  vueltas_r       = salidas posibles de un vehículo en la ventana de despacho:
-                    floor(ventana_r / ciclo_r) + 1, sin pasar de floor(24 / ciclo_r);
-                    si ciclo_r > 24 h el vehículo hace 1 vuelta cada ceil(ciclo_r / 24) días
+  ventana_r       = hora_fin_r + 1 - hora_inicio_r   (horario de despacho observado, h)
+  vueltas_r       = ciclos completos dentro del horario observado: floor(ventana_r / ciclo_r);
+                    si el ciclo no cabe en el horario, el vehículo tarda
+                    ceil(ciclo_r / ventana_r) días por vuelta (vueltas = 1 / esos días)
   vehiculos(r,d)  = ceil( despachos(r,d) / vueltas_r )
 Un vehículo que sale en la ruta A->B regresa por B->A, así que cada par de rutas (ida y
 regreso) comparte flota: vehiculos_par(d) = ceil( max(despachos A->B, despachos B->A) / vueltas ).
@@ -131,10 +132,10 @@ def parametros(op, emp, factores=None):
     p["t_viaje_h"] = (p["distancia_km"] * c["factor_tortuosidad"] * f["tortuosidad"]
                       / (c["velocidad_media_kmh"] * f["velocidad"]))
     p["ciclo_h"] = 2 * (p["t_viaje_h"] + c["tiempo_terminal_h"] * f["tiempo_terminal"])
-    p["ventana_h"] = (p["hora_fin"] - p["hora_inicio"]) * f["horas"]
-    vueltas = np.minimum(np.floor(p["ventana_h"] / p["ciclo_h"]) + 1,
-                         np.floor(24 / p["ciclo_h"]))
-    p["vueltas"] = np.where(p["ciclo_h"] > 24, 1 / np.ceil(p["ciclo_h"] / 24), vueltas)
+    p["ventana_h"] = np.minimum((p["hora_fin"] + 1 - p["hora_inicio"]) * f["horas"], 24)
+    p["vueltas"] = np.where(p["ciclo_h"] > p["ventana_h"],
+                            1 / np.ceil(p["ciclo_h"] / p["ventana_h"]),
+                            np.floor(p["ventana_h"] / p["ciclo_h"]))
     p["segundo_conductor"] = (p["t_viaje_h"] >
                               op["conductores"]["horas_trayecto_segundo_conductor"]).astype(int)
     p["par"] = [f"{min(a, b)}-{max(a, b)}" for a, b in zip(p["origen"], p["destino"])]

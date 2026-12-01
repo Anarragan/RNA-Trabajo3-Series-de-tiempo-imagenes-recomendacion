@@ -1,6 +1,7 @@
 """Curva de aprendizaje y arquitectura de la red final (insumo de las figuras).
 
 Uso:  python curvas.py mlp      python curvas.py gru
+      python curvas.py gru --solo-arquitectura   (sin entrenar, segundos)
 
 Repite un solo entrenamiento de la mejor configuración (resultados/redes/<familia>_mejor.json)
 exactamente como la búsqueda: 2021-2022, parada temprana con la validación, semilla de la
@@ -49,29 +50,37 @@ def arquitectura(red, muestra):
     return pd.DataFrame(filas)
 
 
-def main(familia, conf):
+def main(familia, conf, solo_arquitectura=False):
+    """solo_arquitectura: construye la red con la mejor configuración y guarda la tabla de
+    capas sin entrenar (segundos; la arquitectura no depende de los pesos)."""
     mejor = json.loads((SALIDA / f"{familia}_mejor.json").read_text())
     datos = prep.cargar()
-    mae, epoca, n_par, red, _ = evaluar(familia, mejor["config"], datos,
-                                        conf["busqueda"]["semilla"], mejor["paso_origenes"],
-                                        parametros_entrenamiento(conf))
-    curva = pd.DataFrame(red.historial).assign(parada=lambda d: (d["epoca"] == epoca).astype(int))
-    curva.to_csv(SALIDA / f"{familia}_curva.csv", index=False)
-
     esc = prep.escalador(datos, FIN_ENTRENAMIENTO)
     val = prep.ventanas(datos, [prep.indice(datos, ORIGENES_VALIDACION[0])],
                         mejor["config"]["ventana"], esc, FIN_ENTRENAMIENTO)
+    if solo_arquitectura:
+        red = modelos.construir(familia, mejor["config"], len(datos["rutas"]), val,
+                                val["objetivo"].shape[1])
+        mae, epoca, n_par = mejor["mae_validacion"], mejor["epoca"],             modelos.parametros_entrenables(red)
+    else:
+        mae, epoca, n_par, red, _ = evaluar(familia, mejor["config"], datos,
+                                            conf["busqueda"]["semilla"], mejor["paso_origenes"],
+                                            parametros_entrenamiento(conf))
+        curva = pd.DataFrame(red.historial).assign(
+            parada=lambda d: (d["epoca"] == epoca).astype(int))
+        curva.to_csv(SALIDA / f"{familia}_curva.csv", index=False)
     arq = arquitectura(red, modelos._a_dispositivo(val))
     entradas = pd.DataFrame([{"capa": f"entrada_{k}", "tipo": "Entrada",
                               "salida": [1, *val[k].shape[1:]], "parametros": 0}
                              for k in ("pasado", "futuro", "ruta")])
     pd.concat([entradas, arq]).to_csv(SALIDA / f"{familia}_arquitectura.csv", index=False)
-    print(f"[{familia}] época conservada {epoca} de {len(curva)} | MAE val {mae:.2f} | "
-          f"{n_par} parámetros")
+    print(f"[{familia}] época conservada {epoca} | MAE val {mae:.2f} | {n_par} parámetros")
 
 
 if __name__ == "__main__":
     arg = configuracion.argumentos()
     arg.add_argument("familia", choices=["mlp", "gru"])
+    arg.add_argument("--solo-arquitectura", action="store_true",
+                     help="solo la tabla de capas, sin entrenar")
     a = arg.parse_args()
-    main(a.familia, configuracion.cargar(a.set, a.config))
+    main(a.familia, configuracion.cargar(a.set, a.config), a.solo_arquitectura)

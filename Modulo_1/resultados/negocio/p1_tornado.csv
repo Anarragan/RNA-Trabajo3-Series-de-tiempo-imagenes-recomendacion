@@ -1,8 +1,8 @@
 parametro,flota_bajo,flota_alto,rango,flota_base
-tortuosidad,2332,2883,551,2543
-velocidad,2900,2355,545,2543
-capacidad,2810,2312,498,2543
-ocupacion,2810,2312,498,2543
-demanda,2285,2781,496,2543
-horas,2611,2505,106,2543
-tiempo_terminal,2521,2554,33,2543
+demanda,4471,5449,978,4960
+capacidad,5492,4534,958,4960
+ocupacion,5492,4534,958,4960
+horas,5418,4612,806,4960
+velocidad,5313,4678,635,4960
+tortuosidad,4626,5235,609,4960
+tiempo_terminal,4945,5074,129,4960

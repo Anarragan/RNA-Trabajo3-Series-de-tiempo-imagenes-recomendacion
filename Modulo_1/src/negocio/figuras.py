@@ -30,6 +30,7 @@ from statsmodels.tsa.seasonal import MSTL  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flota  # noqa: E402
 import preguntas as pq  # noqa: E402
+import recalibracion as rc  # noqa: E402
 from comun import (FIN_ENTRENAMIENTO, FIN_PRUEBA, FIN_VALIDACION, RESULTADOS,  # noqa: E402
                    RUTA, leer_base)
 
@@ -155,8 +156,13 @@ def f3(base, nom, red, ref):
         a = pr[(pr["origen"] == r[0]) & (pr["destino"] == r[1])].sort_values("fecha")
         b = pf[(pf["origen"] == r[0]) & (pf["destino"] == r[1])].sort_values("fecha")
         real = a["pasajeros"].where(a["faltante"] == 0)
-        ax.fill_between(a["fecha"], a["pronostico"], a["q90"], color=COLOR[red], alpha=0.18,
-                        lw=0, label=f"Banda {NOMBRE[red]} hasta el cuantil 90")
+        q90 = a["q90"]
+        if pq.RECALIBRAR:      # banda del q90 recalibrado por tipo de día (la que se usa)
+            q90 = np.maximum(a["pronostico"] + rc.recalibrar_margen(
+                (a["q90"] - a["pronostico"]).to_numpy(), a["fecha"], 0.9), 0)
+        ax.fill_between(a["fecha"], a["pronostico"], q90, color=COLOR[red], alpha=0.18,
+                        lw=0, label=f"Banda {NOMBRE[red]} hasta el cuantil 90"
+                        + (" recalibrado" if pq.RECALIBRAR else ""))
         ax.plot(b["fecha"], b["pronostico"], color=COLOR[ref], lw=1.4, label=NOMBRE[ref])
         ax.plot(a["fecha"], a["pronostico"], color=COLOR[red], lw=1.6, label=NOMBRE[red])
         ax.plot(a["fecha"], real, color=TINTA, lw=0.9, label="Real")
@@ -309,7 +315,7 @@ def f8(res):
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     ax.legend(loc="upper left")
     ax.set_title(f"+{p4['extra_vehiculos']} vehículos y +{p4['extra_conductores']} conductores "
-                 f"frente a la semana normal; opción más barata: {p4['recomendada']}",
+                 "frente a la semana normal; recomendada: mixta (convenio + arriendo por par)",
                  fontsize=9, color=TINTA2, fontweight="normal")
     guardar(fig, "f8_temporada_alta.png",
             f"Temporada de fin de año 2023 (decisión del {p4['origen']})")
@@ -333,7 +339,141 @@ def f9():
     guardar(fig, "f9_curva_aprendizaje.png", "Curva de aprendizaje del modelo final")
 
 
+
+# ---------------------------------------------------------------- F10 a F13 (figuras comunes)
+def f10():
+    """Diagrama de arquitectura de cada red final: capas, dimensiones, activación, parámetros."""
+    arqs = {r: RESULTADOS / "redes" / f"{r}_arquitectura.csv" for r in pq.REDES}
+    arqs = {r: pd.read_csv(f) for r, f in arqs.items() if f.exists()}
+    if not arqs:
+        return
+    fig, axs = plt.subplots(1, len(arqs), figsize=(6.2 * len(arqs), 7.5), squeeze=False)
+    for ax, (r, a) in zip(axs[0], arqs.items()):
+        mejor = json.loads((RESULTADOS / "redes" / f"{r}_mejor.json").read_text(encoding="utf-8"))
+        cfg = mejor["config"]
+        a = a[~a["tipo"].isin(["ReLU", "Dropout"])].reset_index(drop=True)
+        n = len(a)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(-0.6, n + 0.2)
+        ax.axis("off")
+        for i, f in a.iterrows():
+            yv = n - 1 - i
+            entrada = f["tipo"] == "Entrada"
+            ax.add_patch(matplotlib.patches.FancyBboxPatch(
+                (0.08, yv - 0.32), 0.84, 0.64, boxstyle="round,pad=0.02",
+                fc="#e8eef7" if entrada else COLOR[r], ec=TINTA2, alpha=1 if entrada else 0.35))
+            nombre = f["capa"].replace("entrada_", "entrada: ")
+            act = ""
+            if f["tipo"] == "Linear" and i < n - 1:
+                act = " + ReLU + Dropout"
+            if f["tipo"] == "GRU":
+                act = f" ({cfg['capas']} capas, tanh/σ)"
+            ax.text(0.5, yv + 0.08, f"{nombre}  [{f['tipo']}{act}]", ha="center", fontsize=8.5,
+                    color=TINTA)
+            ax.text(0.5, yv - 0.17, f"salida {f['salida']}   ·   {int(f['parametros']):,} parámetros",
+                    ha="center", fontsize=7.5, color=TINTA2)
+            if i < n - 1 and not (entrada and a.loc[i + 1, "tipo"] == "Entrada"):
+                ax.annotate("", (0.5, yv - 0.68), (0.5, yv - 0.34),
+                            arrowprops=dict(arrowstyle="->", color=TINTA2, lw=0.8))
+        ax.set_title(f"{NOMBRE[r]}: {mejor['parametros']:,} parámetros entrenables\n"
+                     f"ventana {cfg['ventana']} días · {cfg['capas']}×{cfg['unidades']} unidades · "
+                     f"dropout {cfg['dropout']:.2f} · {cfg['optimizador']} lr {cfg['lr']:.1e}",
+                     fontsize=9)
+    fig.text(0.5, 0.01, "Salida: 30 pasajeros escalados (días t+1..t+30), activación lineal; "
+             "la escala por ruta se deshace antes de evaluar. Entrada pasada: pasajeros + "
+             "calendario de cada día de la ventana; futura: calendario de los 30 días.",
+             ha="center", fontsize=8, color=TINTA2)
+    guardar(fig, "f10_arquitectura.png", "Arquitectura de las redes finales")
+
+
+def f11():
+    """Desempeño en validación de las configuraciones probadas en la búsqueda bayesiana."""
+    bus = {r: RESULTADOS / "redes" / f"{r}_busqueda.csv" for r in pq.REDES}
+    bus = {r: pd.read_csv(f) for r, f in bus.items() if f.exists()}
+    if not bus:
+        return
+    fig, axs = plt.subplots(1, 3, figsize=(14, 4))
+    for r, b in bus.items():
+        axs[0].plot(b["intento"], b["mae_validacion"], "o", color=COLOR[r], ms=4, alpha=0.7,
+                    label=NOMBRE[r])
+        axs[0].plot(b["intento"], b["mae_validacion"].cummin(), color=COLOR[r], lw=1.5)
+        axs[1].scatter(b["lr"], b["mae_validacion"], color=COLOR[r], s=18, alpha=0.7)
+        axs[2].scatter(b["ventana"] + (0.6 if r == "gru" else -0.6), b["mae_validacion"],
+                       color=COLOR[r], s=18, alpha=0.7)
+    axs[0].set_xlabel("Intento (TPE)")
+    axs[0].set_ylabel("MAE de validación (pasajeros)")
+    axs[0].set_title("Cada configuración y la mejor hasta ese intento", fontsize=9)
+    axs[0].legend()
+    axs[1].set_xscale("log")
+    axs[1].set_xlabel("Tasa de aprendizaje")
+    axs[1].set_title("MAE de validación frente a la tasa de aprendizaje", fontsize=9)
+    axs[2].set_xlabel("Longitud de la ventana (días)")
+    axs[2].set_xticks([7, 14, 21, 28])
+    axs[2].set_title("MAE de validación frente a la ventana", fontsize=9)
+    guardar(fig, "f11_busqueda_hiperparametros.png",
+            "Búsqueda bayesiana de hiperparámetros (30 intentos por red)")
+
+
+def f12():
+    """Métrica principal de cada modelo con su variabilidad entre las 30 semillas."""
+    sem = {r: RESULTADOS / "redes" / f"{r}_semillas.csv" for r in pq.REDES}
+    sem = {r: pd.read_csv(f) for r, f in sem.items() if f.exists()}
+    ag = pd.read_csv(RESULTADOS / "evaluacion" / "metricas_agregadas.csv")
+    rng = np.random.default_rng(0)
+    fig, axs = plt.subplots(1, 2, figsize=(11, 4))
+    for ax, met in [(axs[0], "MAE"), (axs[1], "cobertura_q90")]:
+        bp = ax.boxplot([sem[r][met] for r in sem], positions=range(len(sem)), widths=0.5,
+                        patch_artist=True)
+        for caja, r in zip(bp["boxes"], sem):
+            caja.set(facecolor=COLOR[r], alpha=0.4)
+        for i, r in enumerate(sem):
+            ax.scatter(i + rng.uniform(-0.12, 0.12, len(sem[r])), sem[r][met], s=8,
+                       color=COLOR[r], zorder=3)
+        etiquetas = [f"{NOMBRE[r]}\n(30 semillas)" for r in sem]
+        for m in ["ingenuo", "sarima"]:
+            v = ag[(ag["modelo"] == m) & (ag["metrica"] == met)]["media"]
+            if len(v):
+                ax.scatter([len(etiquetas)], v, marker="D", s=40, color=COLOR[m], zorder=3)
+                etiquetas.append(f"{NOMBRE[m]}\n(determinista)")
+        ax.set_xticks(range(len(etiquetas)), etiquetas, fontsize=8)
+    axs[0].set_title("MAE de prueba (pasajeros por ruta y día)", fontsize=10)
+    axs[1].axhline(0.9, color=TINTA2, ls="--", lw=1)
+    axs[1].set_title("Cobertura del q90 en prueba (margen original; nominal 0,90)", fontsize=10)
+    guardar(fig, "f12_comparacion_semillas.png",
+            "Comparación de modelos en prueba (jul–dic 2023): variabilidad entre semillas")
+
+
+def f13():
+    """Cobertura del q90 por tipo de día, antes y después de la recalibración."""
+    f = RESULTADOS / "evaluacion" / "cobertura_por_tipo.csv"
+    if not f.exists():
+        return
+    c = pd.read_csv(f)
+    tipos = ["normal", "festivo_puente", "fin_anio", "dia_bajo", "todos"]
+    nombres = {"normal": "Normal", "festivo_puente": "Festivo / puente",
+               "fin_anio": "Fin de año", "dia_bajo": "25 dic / 1 ene", "todos": "Todos"}
+    modelos_ = [m for m in ["ingenuo", "sarima", "mlp", "gru"] if m in set(c["modelo"])]
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
+    for ax, var, tit in [(axs[0], "original", "Margen original (calibrado en ene–jun 2023)"),
+                         (axs[1], "multiplicativo", "Recalibrado por tipo de día")]:
+        ancho = 0.8 / len(modelos_)
+        for i, m in enumerate(modelos_):
+            g = c[(c["modelo"] == m) & (c["q90"] == var)].set_index("tipo").reindex(tipos)
+            ax.bar(np.arange(len(tipos)) + (i - (len(modelos_) - 1) / 2) * ancho,
+                   g["cobertura_q90"], ancho, color=COLOR[m], label=NOMBRE[m])
+        ax.axhline(0.9, color=TINTA, ls="--", lw=1)
+        ax.set_xticks(range(len(tipos)), [nombres[t] for t in tipos], fontsize=8)
+        ax.set_ylim(0.5, 1.0)
+        ax.set_title(tit, fontsize=10)
+    axs[0].set_ylabel("Cobertura del q90 en prueba")
+    axs[0].legend(loc="lower left", fontsize=8)
+    guardar(fig, "f13_cobertura_recalibracion.png",
+            "Cobertura del cuantil 90 por tipo de día (nominal 0,90, línea punteada)")
+
+
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    pq.RECALIBRAR = bool(flota.cargar_operacion()["analisis"].get("recalibrar_temporada", True))
     FIG.mkdir(parents=True, exist_ok=True)
     res = json.loads((NEG / "resumen.json").read_text(encoding="utf-8"))
     base = leer_base()
@@ -347,6 +487,10 @@ def main():
     f7(res)
     f8(res)
     f9()
+    f10()
+    f11()
+    f12()
+    f13()
 
 
 if __name__ == "__main__":

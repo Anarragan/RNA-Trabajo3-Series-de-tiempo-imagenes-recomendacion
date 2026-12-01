@@ -51,3 +51,20 @@ costos:
   costo_conductor_dia: 120000
   costo_arriendo_vehiculo_dia: 600000
   costo_convenio_por_despacho: 400000
+
+# Análisis de las preguntas de negocio (src/negocio/preguntas.py)
+analisis:
+  cuantil_plan: 0.90                 # cuantil alto con el que se dimensiona (P1, P2, P4)
+  sensibilidad:
+    demanda: [0.8, 0.9, 1.0, 1.1, 1.2]   # factores sobre el pronóstico (P1 pide +-10 %)
+    variacion_parametros: 0.10           # +-10 % a cada parámetro operativo (tornado)
+  # P3: cuantiles con los que se prueba dimensionar ("puntual" = el pronóstico tal cual)
+  cuantiles_plan: [0.50, 0.60, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 0.99]
+  # P3: costo de un pasajero sin atender = multiplo x tarifa_promedio_por_pasajero
+  # (1 = solo el ingreso perdido; >1 agrega penalidad por servicio / reputación)
+  multiplos_costo_faltante: [0.25, 0.5, 1, 2, 4, 8]
+  # P4: temporada alta dentro del horizonte de prueba y columna que la marca
+  temporada:
+    origen: "2023-11-27"             # decisión que cubre 28 nov - 27 dic 2023
+    columna: temporada_fin_anio
+  dias_anio: 365                     # una unidad propia se paga todo el año

@@ -1,9 +1,13 @@
 """Módulo 1: comando único para los experimentos.
 
+  python main.py --modo app                       (aplicación web: pronóstico, flota y conductores)
   python main.py --modo demo                      (< 2 min en CPU)
   python main.py --modo completo                  (referencia + redes; horas, mejor en GPU)
   python main.py --modo completo --pasos redes    (solo redes, p. ej. en Kaggle)
+  python main.py --modo completo --pasos final     (modelo final de cada red -> .pt; minutos)
   python main.py --modo completo --pasos evaluacion   (métricas finales de todos los modelos)
+  python main.py --modo completo --pasos negocio      (preguntas de negocio P1-P4 y figuras;
+                                                       segundos, no reentrena nada)
 
 Cualquier parámetro de config/modelos.yaml se cambia sin editar código:
   python main.py --modo demo --set demo.familia=mlp --set demo.config.capas=2
@@ -25,7 +29,9 @@ PASOS = {
                    ("modelos_referencia", ["sarima.py"])],
     "redes": [("redes", ["busqueda.py", "{familia}"]), ("redes", ["semillas.py", "{familia}"]),
               ("redes", ["curvas.py", "{familia}"])],
+    "final": [("redes", ["final.py", "{familia}"])],
     "evaluacion": [("evaluacion", ["evaluar.py"])],
+    "negocio": [("negocio", ["preguntas.py"]), ("negocio", ["figuras.py"])],
 }
 
 
@@ -36,11 +42,32 @@ def correr(carpeta, args, extra):
         raise SystemExit(f"Falló: {' '.join(args)}")
 
 
+def app(conf, a):
+    """Entrena el modelo final de la mejor red si falta y abre la aplicación (Streamlit)."""
+    import pandas as pd
+    m = pd.read_csv(RAIZ / "resultados" / "evaluacion" / "metricas_agregadas.csv")
+    mae = m[m["metrica"] == "MAE"].set_index("modelo")["media"]
+    mejor = mae[mae.index.isin(conf["redes"]["familias"])].idxmin()
+    if not (RAIZ / "resultados" / "redes" / f"{mejor}_modelo.pt").exists():
+        print(f"Falta el modelo final de {mejor}: se entrena una vez (minutos).")
+        correr("redes", ["final.py", mejor], ["--config", a.config])
+    subprocess.run([sys.executable, "-m", "streamlit", "run", str(RAIZ / "app.py")], cwd=RAIZ)
+
+
 def completo(conf, a):
     extra = [x for c in a.set for x in ("--set", c)] + ["--config", a.config]
-    pasos = ["referencia", "redes", "evaluacion"] if a.pasos == "todo" else [a.pasos]
+    pasos = ["referencia", "redes", "final", "evaluacion", "negocio"] if a.pasos == "todo" else [a.pasos]
     for paso in pasos:
-        if paso != "redes":
+        if paso == "final":
+            for carpeta, plantilla in PASOS[paso]:
+                for familia in conf["redes"]["familias"]:
+                    guardado = RAIZ / "resultados" / "redes" / f"{familia}_modelo.pt"
+                    if guardado.exists() and not a.reentrenar:
+                        print(f"\n=== {familia}: modelo final ya guardado (--reentrenar "
+                              "para rehacerlo) ===")
+                        continue
+                    correr(carpeta, [x.format(familia=familia) for x in plantilla], extra)
+        elif paso != "redes":
             for carpeta, args in PASOS[paso]:
                 correr(carpeta, args, extra)
         else:
@@ -52,13 +79,18 @@ def completo(conf, a):
 
 if __name__ == "__main__":
     arg = configuracion.argumentos()
-    arg.add_argument("--modo", choices=["demo", "completo"], required=True)
-    arg.add_argument("--pasos", choices=["todo", "referencia", "redes", "evaluacion"], default="todo",
+    arg.add_argument("--modo", choices=["app", "demo", "completo"], required=True)
+    arg.add_argument("--pasos", choices=["todo", "referencia", "redes", "final", "evaluacion",
+                                          "negocio"], default="todo",
                      help="solo para --modo completo")
+    arg.add_argument("--reentrenar", action="store_true",
+                     help="con --pasos final: rehace el .pt aunque ya exista")
     a = arg.parse_args()
     conf = configuracion.cargar(a.set, a.config)
     inicio = time.perf_counter()
-    if a.modo == "demo":
+    if a.modo == "app":
+        app(conf, a)
+    elif a.modo == "demo":
         import demo
         demo.main(conf, a.set)
     else:

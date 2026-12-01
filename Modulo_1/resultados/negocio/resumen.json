@@ -1,0 +1,529 @@
+{
+  "red": "mlp",
+  "ref": "sarima",
+  "mae": {
+    "ingenuo": 108.42,
+    "sarima": 100.94,
+    "mlp": 80.05,
+    "gru": 83.08
+  },
+  "p1": {
+    "red": "mlp",
+    "inicio": "2024-01-01",
+    "fin": "2024-01-30",
+    "resumen": {
+      "puntual": {
+        "flota": 2061,
+        "conductores": 8624,
+        "despachos_dia": 2602.266666666667,
+        "vehiculos_dia_max": 2037
+      },
+      "q90": {
+        "flota": 2543,
+        "conductores": 10515,
+        "despachos_dia": 3361.6,
+        "vehiculos_dia_max": 2414
+      }
+    },
+    "sensibilidad": [
+      {
+        "factor_demanda": 0.8,
+        "flota": 2038,
+        "conductores": 8466,
+        "despachos_dia": 2701.5666666666666,
+        "vehiculos_dia_max": 1942
+      },
+      {
+        "factor_demanda": 0.9,
+        "flota": 2285,
+        "conductores": 9486,
+        "despachos_dia": 3031.8,
+        "vehiculos_dia_max": 2183
+      },
+      {
+        "factor_demanda": 1.0,
+        "flota": 2543,
+        "conductores": 10515,
+        "despachos_dia": 3361.6,
+        "vehiculos_dia_max": 2414
+      },
+      {
+        "factor_demanda": 1.1,
+        "flota": 2781,
+        "conductores": 11512,
+        "despachos_dia": 3694.4333333333334,
+        "vehiculos_dia_max": 2654
+      },
+      {
+        "factor_demanda": 1.2,
+        "flota": 3027,
+        "conductores": 12506,
+        "despachos_dia": 4023.766666666667,
+        "vehiculos_dia_max": 2880
+      }
+    ],
+    "tornado": [
+      {
+        "parametro": "tortuosidad",
+        "flota_bajo": 2332,
+        "flota_alto": 2883,
+        "rango": 551,
+        "flota_base": 2543
+      },
+      {
+        "parametro": "velocidad",
+        "flota_bajo": 2900,
+        "flota_alto": 2355,
+        "rango": 545,
+        "flota_base": 2543
+      },
+      {
+        "parametro": "capacidad",
+        "flota_bajo": 2810,
+        "flota_alto": 2312,
+        "rango": 498,
+        "flota_base": 2543
+      },
+      {
+        "parametro": "ocupacion",
+        "flota_bajo": 2810,
+        "flota_alto": 2312,
+        "rango": 498,
+        "flota_base": 2543
+      },
+      {
+        "parametro": "demanda",
+        "flota_bajo": 2285,
+        "flota_alto": 2781,
+        "rango": 496,
+        "flota_base": 2543
+      },
+      {
+        "parametro": "horas",
+        "flota_bajo": 2611,
+        "flota_alto": 2505,
+        "rango": 106,
+        "flota_base": 2543
+      },
+      {
+        "parametro": "tiempo_terminal",
+        "flota_bajo": 2521,
+        "flota_alto": 2554,
+        "rango": 33,
+        "flota_base": 2543
+      }
+    ],
+    "rutas_segundo_conductor": 76
+  },
+  "p3": {
+    "costo_sobrante_vehiculo_dia": 470000,
+    "resultados": [
+      {
+        "modelo": "sarima",
+        "nivel": "puntual",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 1310474.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 385675.0,
+        "vehiculos_dia_sobrantes": 30827.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 60316.0,
+        "pct_sin_atender": 7.658487224448971
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.5",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 1080879.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 385675.0,
+        "vehiculos_dia_sobrantes": 30827.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 57977.0,
+        "pct_sin_atender": 6.316720524539349
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.6",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 776174.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 414840.0,
+        "vehiculos_dia_sobrantes": 46123.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 44108.0,
+        "pct_sin_atender": 4.536006561709317
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.7",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 555791.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 445045.0,
+        "vehiculos_dia_sobrantes": 65410.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 33190.0,
+        "pct_sin_atender": 3.2480753322566627
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.75",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 465119.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 462044.0,
+        "vehiculos_dia_sobrantes": 77420.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 28201.0,
+        "pct_sin_atender": 2.718182824953781
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.8",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 383783.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 480846.0,
+        "vehiculos_dia_sobrantes": 91668.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 23647.0,
+        "pct_sin_atender": 2.2428504514097183
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.85",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 310509.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 503444.0,
+        "vehiculos_dia_sobrantes": 109894.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 19275.0,
+        "pct_sin_atender": 1.8146328806038314
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.9",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 239774.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 531800.0,
+        "vehiculos_dia_sobrantes": 133956.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 14981.0,
+        "pct_sin_atender": 1.4012533753092602
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.95",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 169186.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 572752.0,
+        "vehiculos_dia_sobrantes": 170474.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 10547.0,
+        "pct_sin_atender": 0.9887329466709173
+      },
+      {
+        "modelo": "sarima",
+        "nivel": "0.99",
+        "semillas": 1,
+        "pasajeros": 17111395.0,
+        "sin_atender": 92375.0,
+        "sin_atender_sd": NaN,
+        "vehiculos_dia_plan": 650398.0,
+        "vehiculos_dia_sobrantes": 243235.0,
+        "vehiculos_dia_sobrantes_sd": NaN,
+        "vehiculos_dia_faltantes": 5662.0,
+        "pct_sin_atender": 0.5398449395855802
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "puntual",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 697101.7333333333,
+        "sin_atender_sd": 48482.902880495334,
+        "vehiculos_dia_plan": 395069.8,
+        "vehiculos_dia_sobrantes": 27238.166666666668,
+        "vehiculos_dia_sobrantes_sd": 1259.6016087016078,
+        "vehiculos_dia_faltantes": 47332.36666666667,
+        "pct_sin_atender": 4.0739035790672435
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.5",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 576913.2333333333,
+        "sin_atender_sd": 46439.37394933044,
+        "vehiculos_dia_plan": 408685.13333333336,
+        "vehiculos_dia_sobrantes": 33972.4,
+        "vehiculos_dia_sobrantes_sd": 1922.0251819370114,
+        "vehiculos_dia_faltantes": 40451.26666666667,
+        "pct_sin_atender": 3.3715149076585123
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.6",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 443298.86666666664,
+        "sin_atender_sd": 42691.627192301254,
+        "vehiculos_dia_plan": 427836.86666666664,
+        "vehiculos_dia_sobrantes": 44589.13333333333,
+        "vehiculos_dia_sobrantes_sd": 2305.316460187016,
+        "vehiculos_dia_faltantes": 31916.266666666666,
+        "pct_sin_atender": 2.590664680855457
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.7",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 343684.86666666664,
+        "sin_atender_sd": 35668.66898972895,
+        "vehiculos_dia_plan": 448860.9666666667,
+        "vehiculos_dia_sobrantes": 58365.53333333333,
+        "vehiculos_dia_sobrantes_sd": 2853.6958339395037,
+        "vehiculos_dia_faltantes": 24668.566666666666,
+        "pct_sin_atender": 2.008514598994802
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.75",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 298431.7,
+        "sin_atender_sd": 31793.11297375691,
+        "vehiculos_dia_plan": 461775.56666666665,
+        "vehiculos_dia_sobrantes": 67838.43333333333,
+        "vehiculos_dia_sobrantes_sd": 3175.564111529917,
+        "vehiculos_dia_faltantes": 21226.866666666665,
+        "pct_sin_atender": 1.7440524282210772
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.8",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 256345.46666666667,
+        "sin_atender_sd": 27592.57454427929,
+        "vehiculos_dia_plan": 476954.73333333334,
+        "vehiculos_dia_sobrantes": 79726.33333333333,
+        "vehiculos_dia_sobrantes_sd": 3614.721492904313,
+        "vehiculos_dia_faltantes": 17935.6,
+        "pct_sin_atender": 1.4980980023350912
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.85",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 212370.9,
+        "sin_atender_sd": 22147.276060967168,
+        "vehiculos_dia_plan": 496385.1666666667,
+        "vehiculos_dia_sobrantes": 95886.5,
+        "vehiculos_dia_sobrantes_sd": 4276.60045258316,
+        "vehiculos_dia_faltantes": 14665.333333333334,
+        "pct_sin_atender": 1.2411080452528855
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.9",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 164792.56666666668,
+        "sin_atender_sd": 16418.242802954937,
+        "vehiculos_dia_plan": 522830.76666666666,
+        "vehiculos_dia_sobrantes": 119011.53333333334,
+        "vehiculos_dia_sobrantes_sd": 5737.549421218048,
+        "vehiculos_dia_faltantes": 11344.766666666666,
+        "pct_sin_atender": 0.9630574635596144
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.95",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 108280.83333333333,
+        "sin_atender_sd": 9723.70066520133,
+        "vehiculos_dia_plan": 565113.0666666667,
+        "vehiculos_dia_sobrantes": 157717.63333333333,
+        "vehiculos_dia_sobrantes_sd": 7500.228665403034,
+        "vehiculos_dia_faltantes": 7768.566666666667,
+        "pct_sin_atender": 0.632799566214989
+      },
+      {
+        "modelo": "mlp",
+        "nivel": "0.99",
+        "semillas": 30,
+        "pasajeros": 17111395.0,
+        "sin_atender": 52785.2,
+        "sin_atender_sd": 4491.567642778541,
+        "vehiculos_dia_plan": 646422.4666666667,
+        "vehiculos_dia_sobrantes": 235398.36666666667,
+        "vehiculos_dia_sobrantes_sd": 11209.69540169806,
+        "vehiculos_dia_faltantes": 4139.9,
+        "pct_sin_atender": 0.3084798171043331
+      }
+    ],
+    "decision": [
+      {
+        "multiplo": 0.25,
+        "modelo": "sarima",
+        "nivel_optimo": "0.5",
+        "costo_optimo": 26648578750.0,
+        "costo_puntual": 29231522500.0,
+        "costo_q90": 65656777500.0
+      },
+      {
+        "multiplo": 0.25,
+        "modelo": "mlp",
+        "nivel_optimo": "puntual",
+        "costo_optimo": 20644332833.333332,
+        "costo_puntual": 20644332833.333332,
+        "costo_q90": 57789337041.66667
+      },
+      {
+        "multiplo": 0.5,
+        "modelo": "sarima",
+        "nivel_optimo": "0.5",
+        "costo_optimo": 38808467500.0,
+        "costo_puntual": 43974355000.0,
+        "costo_q90": 68354235000.0
+      },
+      {
+        "multiplo": 0.5,
+        "modelo": "mlp",
+        "nivel_optimo": "puntual",
+        "costo_optimo": 28486727333.333332,
+        "costo_puntual": 28486727333.333332,
+        "costo_q90": 59643253416.66667
+      },
+      {
+        "multiplo": 1.0,
+        "modelo": "sarima",
+        "nivel_optimo": "0.7",
+        "costo_optimo": 55753295000.0,
+        "costo_puntual": 73460020000.0,
+        "costo_q90": 73749150000.0
+      },
+      {
+        "multiplo": 1.0,
+        "modelo": "mlp",
+        "nivel_optimo": "0.6",
+        "costo_optimo": 40905341666.666664,
+        "costo_puntual": 44171516333.33333,
+        "costo_q90": 63351086166.66667
+      },
+      {
+        "multiplo": 2.0,
+        "modelo": "sarima",
+        "nivel_optimo": "0.8",
+        "costo_optimo": 77624430000.0,
+        "costo_puntual": 132431350000.0,
+        "costo_q90": 84538980000.0
+      },
+      {
+        "multiplo": 2.0,
+        "modelo": "mlp",
+        "nivel_optimo": "0.7",
+        "costo_optimo": 58363438666.666664,
+        "costo_puntual": 75541094333.33333,
+        "costo_q90": 70766751666.66667
+      },
+      {
+        "multiplo": 4.0,
+        "modelo": "sarima",
+        "nivel_optimo": "0.9",
+        "costo_optimo": 106118640000.0,
+        "costo_puntual": 250374010000.0,
+        "costo_q90": 106118640000.0
+      },
+      {
+        "multiplo": 4.0,
+        "modelo": "mlp",
+        "nivel_optimo": "0.85",
+        "costo_optimo": 83293417000.0,
+        "costo_puntual": 138280250333.3333,
+        "costo_q90": 85598082666.66667
+      },
+      {
+        "multiplo": 8.0,
+        "modelo": "sarima",
+        "nivel_optimo": "0.95",
+        "costo_optimo": 141029740000.0,
+        "costo_puntual": 486259330000.0,
+        "costo_q90": 149277960000.0
+      },
+      {
+        "multiplo": 8.0,
+        "modelo": "mlp",
+        "nivel_optimo": "0.95",
+        "costo_optimo": 113108387666.66667,
+        "costo_puntual": 263758562333.3333,
+        "costo_q90": 115260744666.66669
+      }
+    ]
+  },
+  "p4": {
+    "red": "mlp",
+    "semilla": 15,
+    "origen": "2023-11-27",
+    "dias_temporada": [
+      "2023-12-15",
+      "2023-12-16",
+      "2023-12-17",
+      "2023-12-18",
+      "2023-12-19",
+      "2023-12-20",
+      "2023-12-21",
+      "2023-12-22",
+      "2023-12-23",
+      "2023-12-24",
+      "2023-12-25",
+      "2023-12-26",
+      "2023-12-27"
+    ],
+    "dias_normales": [
+      "2023-11-28",
+      "2023-11-29",
+      "2023-11-30",
+      "2023-12-01",
+      "2023-12-02",
+      "2023-12-03"
+    ],
+    "normal": {
+      "vehiculos_dia_max": 1736,
+      "plantilla_dia_max": 7238
+    },
+    "temporada": {
+      "vehiculos_dia_max": 2801,
+      "plantilla_dia_max": 11597
+    },
+    "extra_vehiculos": 1037,
+    "extra_conductores": 4331,
+    "extra_vehiculos_dia": 4601.0,
+    "extra_conductores_dia": 15859.0,
+    "extra_despachos": 6411.0,
+    "costo_opciones": {
+      "propia": 134379830000.0,
+      "arrendada": 4663680000.0,
+      "convenio": 2564400000.0
+    },
+    "recomendada": "convenio",
+    "dias_equilibrio_propia": 212.91666666666666
+  }
+}

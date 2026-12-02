@@ -210,3 +210,78 @@ Simulación en `simulacion_campana_negocio.csv`: usuarios agrupados en 5 clúste
 
 ```bash
 streamlit run app_recomendacion.py
+
+- **Resultados:** un desplegable muestra los resultados de prueba y los parámetros entrenables.
+- El archivo también expone `main()` para incluirse como página de la app integrada de los tres módulos.
+
+---
+
+## Ejecución
+
+Desde `Modulo_3/`, con el entorno activado (usando el `requirements.txt` de la raíz del repositorio). Los datos están en `datos/` y los modelos ya entrenados en `modelos/`.
+
+| Comando | Qué hace | ¿Reentrena? |
+|---|---|---|
+| `streamlit run app_recomendacion.py` | Aplicación web interactiva | No |
+| `python main.py --pasos todo [--reentrenar]` | Ejecuta todo el módulo en orden: descriptivo, modelos, búsqueda/30 corridas, semillas, negocio y figuras | Solo si falta un modelo o con `--reentrenar` |
+| `python main.py --modelo {popularidad,svd,red_neuronal,todos} [--reentrenar]` | Evalúa (o reentrena) los modelos con una semilla y exporta `resultados/evaluacion_<modelo>_k<K>.csv` | Solo si falta un modelo o con `--reentrenar` |
+| `python red_neuronal.py [--reentrenar]` | Búsqueda de 6 configuraciones, 30 corridas de la red, métricas y modelo guardado | Solo si falta el `.pt` o con `--reentrenar` |
+| `python comparar.py [--demo]` | 30 semillas de los tres modelos (5 con `--demo`) y `figuras/fig_boxplot_ndcg10.png` | Sí (en memoria) |
+| `python analisis_descriptivo.py` | Análisis descriptivo (`resultados/analisis_descriptivo_*.csv`) | No |
+| `python negocio.py` | Preguntas de negocio (`resultados/*_negocio.csv`) | No |
+| `python arquitectura_diagrama.py` | Diagrama de arquitectura (`figuras/fig0_*`) | No |
+| `python figuras_modulo3.py` | Figuras `fig1` a `fig6` en `figuras/` | No |
+
+## Figuras (`figuras/`)
+
+| Figura | Contenido |
+|---|---|
+| `fig0` | Arquitectura Two-Tower (capas, dimensiones y parámetros) |
+| `fig1` | Cola larga de interacciones por usuario y por destino |
+| `fig2` | Curvas de aprendizaje con la época de parada temprana |
+| `fig3` | Búsqueda de hiperparámetros (NDCG@10 de validación por configuración) |
+| `fig4` | Métricas según K |
+| `fig5` | Curva de Lorenz y Gini de las recomendaciones |
+| `fig6` | Embeddings de destinos (t-SNE) |
+| `fig_boxplot_ndcg10` | NDCG@10 de los tres modelos en 30 semillas (`figuras/fig_boxplot_ndcg10.png`) |
+
+---
+
+## Limitaciones
+
+- **Datos sintéticos con poca señal:** 5 destinos repetidos, 3 combinaciones de preferencias y calificaciones casi uniformes. Las preferencias no predicen lo visitado (H2) y ninguna hipótesis de preferencias se confirma.
+- **Pocos datos de evaluación:** 324 usuarios de prueba y un solo acierto posible por usuario. Una diferencia de un acierto cambia la métrica en 0,0003.
+- **Ninguna diferencia entre modelos es significativa** al 5 % (ver 30 semillas).
+- **Configuración final de la red:** la búsqueda eligió C3, pero los resultados finales usan C4 (ver nota de consistencia).
+- **Perfiles nuevos en la app:** durante el entrenamiento solo se vieron 3 combinaciones de preferencias. Elegir otras (por ejemplo, solo «Playas») es válido, pero la red nunca vio ese tipo de perfil.
+- **Campaña:** CTR y CVR son supuestos.
+
+---
+
+## Fuentes
+
+**Dataset**
+- Mehra, A. (2024). Travel Recommendation Dataset [India Travel Recommender System Dataset]. Kaggle. https://www.kaggle.com/datasets/amanmehra23/travel-recommendation-dataset
+
+**Arquitectura Two-Tower y BPR**
+- Rendle, S., Freudenthaler, C., Gantner, Z., & Schmidt-Thieme, L. (2009). BPR: Bayesian Personalized Ranking from Implicit Feedback. UAI, 452–461. https://www.auai.org/uai2009/papers/UAI2009_0139_48141db02b9f0b02bc7158819ebfa2c7.pdf
+- Covington, P., Adams, J., & Sargin, E. (2016). Deep Neural Networks for YouTube Recommendations. RecSys, 191–198. https://www.researchgate.net/publication/307573656_Deep_Neural_Networks_for_YouTube_Recommendations
+- Yang, J., Yi, X., Cheng, D. Z., Hong, L., Li, Y., Wang, S. X., Xu, T., & Chi, E. H. (2020). Mixed Negative Sampling for Learning Two-tower Neural Networks in Recommendations. WWW '20 Companion, 441–447. https://doi.org/10.1145/3366424.3386195
+
+**Filtrado colaborativo clásico**
+- Koren, Y., Bell, R., & Volinsky, C. (2009). Matrix Factorization Techniques for Recommender Systems. Computer, 42(8), 30–37. https://doi.org/10.1109/MC.2009.263
+- Sarwar, B., Karypis, G., Konstan, J., & Riedl, J. (2000). Application of Dimensionality Reduction in Recommender System: A Case Study. ACM WebKDD 2000 Workshop.
+
+**Arranque en frío**
+- Schein, A. I., Popescul, A., Ungar, L. H., & Pennock, D. M. (2002). Methods and Metrics for Cold-Start Recommendations. SIGIR, 253–260. https://dl.acm.org/doi/10.1145/564376.564421
+
+**Surveys y fundamentos**
+- Zhang, S., Yao, L., Sun, A., & Tay, Y. (2019). Deep Learning Based Recommender System: A Survey and New Perspectives. ACM Computing Surveys, 52(1), 1–38. https://doi.org/10.1145/3285029
+
+**Métricas**
+- Järvelin, K., & Kekäläinen, J. (2002). Cumulated Gain-based Evaluation of IR Techniques. ACM TOIS, 20(4), 422–446. https://doi.org/10.1145/582415.582418
+- Manning, C. D., Raghavan, P., & Schütze, H. (2008). Introduction to Information Retrieval. Cambridge University Press. https://nlp.stanford.edu/IR-book/
+
+**Optimizador e interpretabilidad**
+- Loshchilov, I., & Hutter, F. (2019). Decoupled Weight Decay Regularization. ICLR. https://arxiv.org/abs/1711.05101
+- van der Maaten, L., & Hinton, G. (2008). Visualizing Data using t-SNE. JMLR, 9, 2579–2605. https://www.jmlr.org/papers/v9/vandermaaten08a.html

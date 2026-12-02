@@ -31,7 +31,13 @@ st.set_page_config(page_title="Sistema integrado de transporte", page_icon="🚌
 ENLACES = {
     "📄 Reporte técnico": "#",
     "🎬 Video promocional": "#",
-    "🙋 Videos de contribución individual": "#",
+}
+
+# Video de cada módulo (contribución individual).
+VIDEOS = {
+    "Modulo_1": "https://youtu.be/CjiT1-1_xfk",
+    "Modulo_2": "https://youtu.be/ClQYEjcDpuQ",
+    "Modulo_3": "https://youtu.be/loO5NAjnxWA",
 }
 
 # Cada módulo: carpeta, archivo de su app (sin .py) y la función que la dibuja.
@@ -97,18 +103,21 @@ def pagina_inicio() -> None:
             "Pronostica los pasajeros por ruta a 30 días y dimensiona la flota y los conductores. "
             "Elige una ruta y mueve la ocupación objetivo y el cuantil de planeación."
         )
+        st.link_button("🎥 Ver video", VIDEOS["Modulo_1"], use_container_width=True)
     with c2:
         st.markdown("### 2 · Conducción distractiva")
         st.markdown(
             "Sube una foto del conductor y obtén la clase, la probabilidad de cada una, la decisión "
             "de alerta según el umbral y el mapa Grad-CAM. ResNet18 ajuste fino: **0,90** de exactitud."
         )
+        st.link_button("🎥 Ver video", VIDEOS["Modulo_2"], use_container_width=True)
     with c3:
         st.markdown("### 3 · Recomendación de destinos")
         st.markdown(
             "Elige un usuario o crea un perfil y ve sus K destinos recomendados con su historial. "
             "Red Two-Tower (BPR) frente a SVD y popularidad."
         )
+        st.link_button("🎥 Ver video", VIDEOS["Modulo_3"], use_container_width=True)
 
     st.divider()
     st.info("Elige un módulo en la barra lateral para usarlo. Todos corren con modelos ya entrenados; ninguno reentrena.")

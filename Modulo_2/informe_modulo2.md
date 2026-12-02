@@ -173,11 +173,24 @@ El `ReLU` conserva solo lo que **aporta a favor** de la clase. El mapa se superp
 | **(a) CNN desde cero** | 4 bloques Conv+BatchNorm+ReLU+MaxPool y cabeza con *dropout*; entrenada sin pesos previos | 390.181 |
 | **(b) ResNet18 ajuste fino** | ResNet18 preentrenada, cabeza nueva de 5 clases, calentamiento + tasas diferenciadas | 11.179.077 |
 
-### 5.3 Presupuesto de búsqueda (declaración honesta)
+### 5.3 Búsqueda de hiperparámetros y presupuesto
 
-Por la restricción de tiempo de cómputo (GPU de Kaggle, ≈2 h en total), **no se hizo una búsqueda amplia de hiperparámetros**: se entrenó **una configuración** por red, más la referencia ajustada una sola vez (C=1). La configuración se fijó a partir de valores habituales y de una corrida de prueba. Tiempo medio por semilla: ResNet18 ≈ 71 s, CNN ≈ 80 s. Esta limitación se declara explícitamente para no presentar una comparación injusta; el margen de ResNet sobre la referencia (§6) es suficientemente grande como para no depender de un ajuste fino de hiperparámetros.
+Sobre ResNet18 se exploró una **rejilla** variando la tasa de aprendizaje
+($\eta \in \{10^{-3},\, 3\cdot10^{-4}\}$) y el dropout ($\{0{,}3,\ 0{,}5\}$), con 2 épocas de
+calentamiento: **4 configuraciones**, cada una entrenada 6 épocas con una semilla, y elegidas por
+**F1 macro en validación** (script `buscar_hiperparametros.py`, paso `busqueda` de `main.py`). El
+**presupuesto** —número de configuraciones y tiempo total— queda registrado en
+`resultados/busqueda_resnet18.json`, como exige la regla de comparación justa. La búsqueda es
+deliberadamente modesta por el límite de cómputo (GPU de Kaggle, ≈2 h); el `config.yaml` permite
+ampliar la rejilla sin tocar el código.
 
-Configuración final: imágenes 160×160, 30 semillas, Adam/AdamW, aumento de datos activo. ResNet18: 12 épocas, 2 de calentamiento, $\eta=10^{-3}$, $\alpha=0{,}1$. CNN: 40 épocas, parada temprana con paciencia 8.
+La configuración ganadora se reentrenó con **30 semillas** (§6). Para la **CNN desde cero**, por
+tiempo, se fijó una sola configuración, lo que se declara explícitamente (la regla exige **reportar**
+el presupuesto, no igualarlo entre familias). La referencia logística se ajustó una vez ($C=1$).
+Tiempo medio por semilla: ResNet18 ≈ 71 s, CNN ≈ 80 s.
+
+Configuración final: imágenes 160×160, Adam/AdamW, aumento de datos. ResNet18: 12 épocas, 2 de
+calentamiento, $\eta=10^{-3}$, $\alpha=0{,}1$. CNN: 40 épocas, parada temprana con paciencia 8.
 
 ---
 

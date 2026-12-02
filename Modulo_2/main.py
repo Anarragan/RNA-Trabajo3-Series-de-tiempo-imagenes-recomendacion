@@ -13,6 +13,7 @@ Todos los hiperparámetros están en config.yaml. Se cambian ahí, o al vuelo co
       particion   Partición train/val/test sin fuga.
       cache       Caché de imágenes redimensionadas.
       baseline    Referencia: logística sobre ResNet18 congelada.
+      busqueda    Búsqueda de hiperparámetros (lr, dropout…) elegida por F1 en validación, con presupuesto.
       resnet      30 semillas de ResNet18 con ajuste fino.
       cnn         30 semillas de la CNN desde cero.
       final       Modelo final (semilla 42) -> guarda el .pt y las predicciones.
@@ -110,6 +111,15 @@ def construir_args(paso: str, cfg: dict) -> tuple[str, list[str]]:
         bandera(args, "umbral", a.get("umbral", 0.82))
         bandera(args, "objetivo-recall", a.get("objetivo_recall", 0.95))
         return "analizar.py", args
+    if paso == "busqueda":
+        b = cfg.get("busqueda", {})
+        comas = lambda v: ",".join(str(x) for x in v)
+        return "buscar_hiperparametros.py", [
+            "--modelo", b.get("modelo", "resnet18"), "--cache", "cache", "--img-size", str(img),
+            "--epocas", str(b.get("epocas", 6)), "--semilla", str(b.get("semilla", 0)),
+            "--lr-grid", comas(b.get("lr", [1e-3, 3e-4])),
+            "--dropout-grid", comas(b.get("dropout", [0.3, 0.5])),
+            "--congelar-grid", comas(b.get("congelar_epocas", [2]))]
     if paso == "gradcam":
         return "gradcam.py", ["--raiz", "."]
     raise ValueError(paso)
@@ -122,7 +132,7 @@ def correr(script: str, args: list[str]) -> None:
         raise SystemExit(f"Falló: {script} (código {r.returncode})")
 
 
-PASOS = ["auditoria", "particion", "cache", "baseline", "resnet", "cnn", "final", "analisis", "gradcam"]
+PASOS = ["auditoria", "particion", "cache", "baseline", "busqueda", "resnet", "cnn", "final", "analisis", "gradcam"]
 
 
 def main():

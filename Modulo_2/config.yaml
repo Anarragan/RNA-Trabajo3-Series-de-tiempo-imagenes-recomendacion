@@ -23,6 +23,14 @@ resnet:                    # red (b): ResNet18 con ajuste fino
   dropout: 0.3
   aug: true
 
+busqueda:                  # búsqueda de hiperparámetros (se elige por F1 en validación)
+  modelo: resnet18
+  epocas: 6                # pocas épocas por configuración (rápido)
+  semilla: 0
+  lr: [0.001, 0.0003]      # rejilla de tasa de aprendizaje
+  dropout: [0.3, 0.5]      # rejilla de dropout
+  congelar_epocas: [2]     # solo redes preentrenadas
+
 cnn:                       # red (a): CNN desde cero
   semillas: 30
   presupuesto_min: 35

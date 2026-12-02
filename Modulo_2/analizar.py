@@ -158,7 +158,7 @@ def montaje_aciertos_errores(pred: Path, datos: Path, salida: Path, n=10):
             print(f"[montaje] ok -> {arch}")
 
 
-def politica_alertas(pred: Path, salida: Path):
+def politica_alertas(pred: Path, salida: Path, umbral_fijo=None, objetivo_recall=0.95):
     d = np.load(pred, allow_pickle=False)
     clases = list(map(str, d["clases"]))
     idx_alerta = [clases.index(c) for c in CLASES_ALERTA if c in clases]
@@ -172,13 +172,16 @@ def politica_alertas(pred: Path, salida: Path):
     # distracción es el error grave; una falsa alarma solo molesta. Por eso fijamos
     # una meta ALTA de detección (recall) y, entre los umbrales que la cumplen,
     # tomamos el más alto (el que menos falsas alarmas genera).
-    objetivo_recall = 0.95
+    # Si se pasa --umbral, se usa ese valor fijo (útil para la demostración en vivo).
     thr_grid = np.linspace(0.05, 0.95, 181)
-    mejor = 0.05
-    for thr in thr_grid:
-        recall_val = ((vs >= thr) & (vr == 1)).sum() / max((vr == 1).sum(), 1)
-        if recall_val >= objetivo_recall:
-            mejor = thr  # el más alto que aún detecta el 95% -> menos falsas alarmas
+    if umbral_fijo is not None:
+        mejor = float(umbral_fijo)
+    else:
+        mejor = 0.05
+        for thr in thr_grid:
+            recall_val = ((vs >= thr) & (vr == 1)).sum() / max((vr == 1).sum(), 1)
+            if recall_val >= objetivo_recall:
+                mejor = thr  # el más alto que aún detecta el objetivo -> menos falsas alarmas
     def tasas(s, r, thr):
         pred = (s >= thr).astype(int)
         fa = ((pred == 1) & (r == 0)).sum() / max((r == 0).sum(), 1)
@@ -203,7 +206,8 @@ def politica_alertas(pred: Path, salida: Path):
     resumen = {
         "clases_con_alerta": CLASES_ALERTA,
         "umbral_elegido_en_val": round(float(mejor), 3),
-        "criterio": f"umbral mas alto que detecta >= {objetivo_recall*100:.0f}% de distracciones en validacion (prioriza no perder distracciones)",
+        "criterio": (f"umbral fijado a mano en {mejor:.2f}" if umbral_fijo is not None else
+                     f"umbral mas alto que detecta >= {objetivo_recall*100:.0f}% de distracciones en validacion (prioriza no perder distracciones)"),
         "val": {"falsas_alarmas_por_1000": round(vfa * 1000, 1), "distracciones_perdidas_por_1000": round(vmiss * 1000, 1)},
         "test": {"falsas_alarmas_por_1000": round(tfa * 1000, 1), "distracciones_perdidas_por_1000": round(tmiss * 1000, 1)},
     }
@@ -216,6 +220,8 @@ def main():
     ap = argparse.ArgumentParser(description="Figuras y análisis del Módulo 2 (no reentrena)")
     ap.add_argument("--pred", type=Path, help="Archivo .npz de predicciones (val/test). Para matriz, montaje y alertas")
     ap.add_argument("--datos", type=Path, help="Carpeta raíz de imágenes (solo para el montaje de aciertos/errores)")
+    ap.add_argument("--umbral", type=float, default=None, help="Fija el umbral de alerta (0-1). Si se omite, se elige en validación")
+    ap.add_argument("--objetivo-recall", type=float, default=0.95, help="Detección mínima de distracciones en validación para elegir el umbral")
     ap.add_argument("--salida", type=Path, default=Path("figuras"))
     args = ap.parse_args()
     args.salida.mkdir(parents=True, exist_ok=True)
@@ -224,7 +230,7 @@ def main():
     curvas_aprendizaje(args.salida)
     if args.pred and args.pred.exists():
         matriz_y_metricas(args.pred, args.salida)
-        politica_alertas(args.pred, args.salida)
+        politica_alertas(args.pred, args.salida, umbral_fijo=args.umbral, objetivo_recall=args.objetivo_recall)
         if args.datos:
             montaje_aciertos_errores(args.pred, args.datos, args.salida)
         else:

@@ -1,0 +1,43 @@
+# Hiperparámetros del Módulo 2 (conducción distractiva).
+# Cambia un valor aquí, o al vuelo con main.py:  --set resnet.epocas=5
+# main.py lee este archivo y se lo pasa a cada script; no hay que editar el código.
+
+cache:
+  img_size: 160            # tamaño al que se redimensionan las imágenes
+
+particion:
+  umbral_max: 3            # distancia de Hamming para agrupar casi-duplicados
+  semilla: 42
+
+baseline:
+  backbone: resnet18       # resnet18 | mobilenet_v2
+  c_reg: 1.0               # inverso de regularización de la logística
+
+resnet:                    # red (b): ResNet18 con ajuste fino
+  semillas: 30
+  presupuesto_min: 60      # tope de tiempo total para las semillas
+  epocas: 12
+  congelar_epocas: 2       # épocas de calentamiento (solo la cabeza)
+  lr: 0.001
+  lr_backbone_factor: 0.1
+  dropout: 0.3
+  aug: true
+
+cnn:                       # red (a): CNN desde cero
+  semillas: 30
+  presupuesto_min: 35
+  epocas: 40
+  lr: 0.001
+  dropout: 0.3
+  canales_base: 32
+  aug: true
+
+final:                     # modelo final que se guarda (.pt) para la app y Grad-CAM
+  modelo: resnet18
+  semilla: 42
+  epocas: 12
+  congelar_epocas: 2
+
+alertas:
+  umbral: 0.82             # P(distracción) para disparar la alerta (0 = detecta todo, 1 = nunca)
+  objetivo_recall: 0.95    # si no fijas umbral, se elige el que detecta este % en validación

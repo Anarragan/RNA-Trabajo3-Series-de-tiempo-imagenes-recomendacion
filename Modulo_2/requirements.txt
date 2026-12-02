@@ -12,3 +12,5 @@ torch==2.15.0
 torchvision
 streamlit==1.67.0
 altair==6.3.0
+PyYAML==6.0.4
+

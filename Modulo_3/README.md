@@ -210,8 +210,6 @@ Simulación en `simulacion_campana_negocio.csv`: usuarios agrupados en 5 clúste
 
 ```bash
 streamlit run app_recomendacion.py
-
-- **Resultados:** un desplegable muestra los resultados de prueba y los parámetros entrenables.
 - El archivo también expone `main()` para incluirse como página de la app integrada de los tres módulos.
 
 ---

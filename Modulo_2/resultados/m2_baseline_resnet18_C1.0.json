@@ -1,0 +1,11 @@
+{
+  "modelo": "logreg_resnet18",
+  "c_reg": 1.0,
+  "semilla": 42,
+  "parametros_entrenables": 2565,
+  "tiempo_seg": 0.987,
+  "val_accuracy": 0.6714,
+  "val_f1_macro": 0.6713,
+  "test_accuracy": 0.5848,
+  "test_f1_macro": 0.5594
+}

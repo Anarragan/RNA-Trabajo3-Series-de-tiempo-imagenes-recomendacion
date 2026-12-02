@@ -1,0 +1,144 @@
+{
+  "modelo": "resnet18",
+  "semilla": 16,
+  "etiqueta": "final",
+  "demo": false,
+  "preentrenado": true,
+  "parametros_totales": 11179077,
+  "parametros_cabeza": 2565,
+  "parametros_entrenables_finales": 11179077,
+  "hiperparametros": {
+    "img_size": 160,
+    "epocas": 12,
+    "paciencia": 4,
+    "lr": 0.001,
+    "lr_backbone_factor": 0.1,
+    "congelar_epocas": 2,
+    "weight_decay": 0.0001,
+    "dropout": 0.3,
+    "canales_base": 32,
+    "batch_size": 64,
+    "aug": true
+  },
+  "mejor_epoca": 6,
+  "epocas_ejecutadas": 10,
+  "tiempo_seg": 63.3,
+  "val_accuracy": 0.953,
+  "val_f1_macro": 0.9507,
+  "test_accuracy": 0.8439,
+  "test_f1_macro": 0.844,
+  "por_clase_test": {
+    "other_activities": {
+      "precision": 0.5358,
+      "recall": 0.882,
+      "f1": 0.6667,
+      "soporte": 178
+    },
+    "safe_driving": {
+      "precision": 0.9127,
+      "recall": 0.9127,
+      "f1": 0.9127,
+      "soporte": 252
+    },
+    "talking_phone": {
+      "precision": 1.0,
+      "recall": 0.5725,
+      "f1": 0.7281,
+      "soporte": 269
+    },
+    "texting_phone": {
+      "precision": 0.9347,
+      "recall": 0.9786,
+      "f1": 0.9562,
+      "soporte": 234
+    },
+    "turning": {
+      "precision": 0.9842,
+      "recall": 0.9303,
+      "f1": 0.9565,
+      "soporte": 201
+    }
+  },
+  "historial": [
+    {
+      "epoca": 1,
+      "train_loss": 1.50246,
+      "val_loss": 1.44015,
+      "val_accuracy": 0.3665,
+      "val_f1_macro": 0.3635,
+      "seg_epoca": 6.0
+    },
+    {
+      "epoca": 2,
+      "train_loss": 1.27118,
+      "val_loss": 1.37914,
+      "val_accuracy": 0.4028,
+      "val_f1_macro": 0.3569,
+      "seg_epoca": 5.4
+    },
+    {
+      "epoca": 3,
+      "train_loss": 0.52851,
+      "val_loss": 0.36749,
+      "val_accuracy": 0.8642,
+      "val_f1_macro": 0.8624,
+      "seg_epoca": 6.3
+    },
+    {
+      "epoca": 4,
+      "train_loss": 0.21174,
+      "val_loss": 0.20463,
+      "val_accuracy": 0.9352,
+      "val_f1_macro": 0.9327,
+      "seg_epoca": 6.0
+    },
+    {
+      "epoca": 5,
+      "train_loss": 0.14932,
+      "val_loss": 0.34044,
+      "val_accuracy": 0.8492,
+      "val_f1_macro": 0.851,
+      "seg_epoca": 6.1
+    },
+    {
+      "epoca": 6,
+      "train_loss": 0.10418,
+      "val_loss": 0.16017,
+      "val_accuracy": 0.953,
+      "val_f1_macro": 0.9507,
+      "seg_epoca": 6.2
+    },
+    {
+      "epoca": 7,
+      "train_loss": 0.07591,
+      "val_loss": 0.25055,
+      "val_accuracy": 0.9175,
+      "val_f1_macro": 0.9141,
+      "seg_epoca": 6.1
+    },
+    {
+      "epoca": 8,
+      "train_loss": 0.0577,
+      "val_loss": 0.23984,
+      "val_accuracy": 0.9264,
+      "val_f1_macro": 0.9231,
+      "seg_epoca": 6.2
+    },
+    {
+      "epoca": 9,
+      "train_loss": 0.04171,
+      "val_loss": 0.24764,
+      "val_accuracy": 0.9148,
+      "val_f1_macro": 0.9122,
+      "seg_epoca": 6.2
+    },
+    {
+      "epoca": 10,
+      "train_loss": 0.03203,
+      "val_loss": 0.21065,
+      "val_accuracy": 0.9343,
+      "val_f1_macro": 0.9315,
+      "seg_epoca": 6.1
+    }
+  ]
+}

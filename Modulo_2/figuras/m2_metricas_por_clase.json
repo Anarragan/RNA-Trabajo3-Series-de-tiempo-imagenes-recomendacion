@@ -1,0 +1,32 @@
+{
+  "other_activities": {
+    "precision": 0.6991,
+    "sensibilidad_recall": 0.8483,
+    "f1": 0.7665,
+    "soporte": 178
+  },
+  "safe_driving": {
+    "precision": 0.8814,
+    "sensibilidad_recall": 0.8849,
+    "f1": 0.8832,
+    "soporte": 252
+  },
+  "talking_phone": {
+    "precision": 1.0,
+    "sensibilidad_recall": 0.8216,
+    "f1": 0.902,
+    "soporte": 269
+  },
+  "texting_phone": {
+    "precision": 0.9243,
+    "sensibilidad_recall": 0.9915,
+    "f1": 0.9567,
+    "soporte": 234
+  },
+  "turning": {
+    "precision": 0.9896,
+    "sensibilidad_recall": 0.9502,
+    "f1": 0.9695,
+    "soporte": 201
+  }
+}

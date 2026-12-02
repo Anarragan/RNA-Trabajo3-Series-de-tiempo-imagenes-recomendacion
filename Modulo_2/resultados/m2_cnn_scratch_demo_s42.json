@@ -1,0 +1,39 @@
+{
+  "modelo": "cnn_desde_cero",
+  "semilla": 42,
+  "mejor_epoca": 1,
+  "parametros_entrenables": 390181,
+  "tiempo_seg": 51.689,
+  "aug": false,
+  "demo": true,
+  "lr": 0.001,
+  "dropout": 0.3,
+  "weight_decay": 0.0001,
+  "img_size": 160,
+  "canales_base": 32,
+  "test_accuracy": 0.19,
+  "test_f1_macro": 0.1157,
+  "historial": [
+    {
+      "epoca": 1,
+      "train_loss": 1.61508,
+      "val_loss": 1.60786,
+      "val_accuracy": 0.2333,
+      "val_f1_macro": 0.1869
+    },
+    {
+      "epoca": 2,
+      "train_loss": 1.52635,
+      "val_loss": 1.66532,
+      "val_accuracy": 0.1833,
+      "val_f1_macro": 0.0647
+    },
+    {
+      "epoca": 3,
+      "train_loss": 1.49606,
+      "val_loss": 1.7792,
+      "val_accuracy": 0.2,
+      "val_f1_macro": 0.0725
+    }
+  ]
+}

@@ -210,7 +210,7 @@ Simulación en `simulacion_campana_negocio.csv`: usuarios agrupados en 5 clúste
 
 ```bash
 streamlit run app_recomendacion.py
-
+```
 ---
 
 ## Ejecución

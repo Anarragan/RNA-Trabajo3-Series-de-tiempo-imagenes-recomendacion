@@ -14,8 +14,12 @@ importan de aquí, para usar los mismos datos, particiones, orígenes y métrica
   solo para el análisis descriptivo de H6: ningún modelo (referencia ni red) la usa.
 - Selección de rutas: con cobertura medida solo en el entrenamiento (preparar_base.py).
 - Presupuesto y complejidad: cada modelo agrega una fila a
-  resultados/presupuesto.csv (configuraciones, ajustes, tiempo, parámetros entrenables).
+  resultados/presupuesto.csv (configuraciones, ajustes, tiempo, parámetros entrenables y
+  hardware). El tiempo depende del hardware, por eso se reporta junto a él; el presupuesto
+  se compara en configuraciones y ajustes, que no dependen de la máquina.
 """
+import os
+import platform
 from pathlib import Path
 
 import numpy as np
@@ -53,17 +57,47 @@ ORIGENES_VALIDACION = origenes(FIN_ENTRENAMIENTO, FIN_VALIDACION)
 ORIGENES_PRUEBA = origenes(FIN_VALIDACION, FIN_PRUEBA)
 
 
+BLOQUES_HORIZONTE = {"1-7": (1, 7), "8-14": (8, 14), "15-30": (15, 30)}
+_ESCALA_MASE = None
+
+
+def escala_mase():
+    """Escala del MASE por ruta: MAE del ingenuo estacional de 7 días dentro del
+    entrenamiento (solo pares de días observados). Fija para todos los modelos."""
+    global _ESCALA_MASE
+    if _ESCALA_MASE is None:
+        b = leer_base()
+        b = b[b["fecha"] <= FIN_ENTRENAMIENTO].sort_values(RUTA + ["fecha"])
+        y = b["pasajeros"].where(b["faltante"] == 0)
+        dif = (y - y.groupby([b[c] for c in RUTA]).shift(7)).abs()
+        _ESCALA_MASE = dif.groupby([b[c] for c in RUTA]).mean().rename("escala_mase")
+    return _ESCALA_MASE
+
+
+def bloque_horizonte(h):
+    """Días 1-7, 8-14 y 15-30 del horizonte."""
+    return pd.cut(h, [0, 7, 14, HORIZONTE], labels=list(BLOQUES_HORIZONTE))
+
+
 def metricas(pred, por=None):
-    """MAE, RMSE, WAPE y cobertura del cuantil alto, solo en días con faltante = 0."""
+    """Métricas en días con faltante = 0:
+    MAE, RMSE, WAPE; MASE (error absoluto / escala_mase de la ruta, promediado);
+    cobertura del cuantil alto (y <= q90) y pérdida cuantílica (pinball) del q90:
+    rho_tau(u) = max(tau * u, (tau - 1) * u), u = y - q90, tau = CUANTIL."""
     ev = pred[pred["faltante"] == 0]
+    ev = ev.join(escala_mase(), on=RUTA)
     e = ev["pasajeros"] - ev["pronostico"]
+    u = ev["pasajeros"] - ev["q90"]
+    pinball = np.maximum(CUANTIL * u, (CUANTIL - 1) * u)
 
     def resumen(i):
         y, err = ev.loc[i, "pasajeros"], e.loc[i]
         return pd.Series({
             "n": len(i), "MAE": err.abs().mean(), "RMSE": np.sqrt((err ** 2).mean()),
+            "MASE": (err.abs() / ev.loc[i, "escala_mase"]).mean(),
             "WAPE": err.abs().sum() / y.sum(),
             "cobertura_q90": (y <= ev.loc[i, "q90"]).mean(),
+            "pinball_q90": pinball.loc[i].mean(),
         })
 
     if not por:
@@ -72,15 +106,28 @@ def metricas(pred, por=None):
         .rename_axis(por).reset_index()
 
 
+def hardware():
+    """Descripción del hardware en que corre el modelo (GPU si la usa, si no CPU)."""
+    try:
+        import torch
+        if torch.cuda.is_available():
+            n = torch.cuda.device_count()
+            return f"GPU {torch.cuda.get_device_name(0)}" + (f" x{n}" if n > 1 else "")
+    except ImportError:
+        pass
+    return f"CPU {platform.processor() or platform.machine()} ({os.cpu_count()} núcleos)"
+
+
 def registrar_presupuesto(modelo, familia, configuraciones, ajustes, segundos,
-                          parametros, semillas=1, nota=""):
+                          parametros, semillas=1, nota="", hardware_=None):
     """Agrega o reemplaza la fila del modelo en resultados/presupuesto.csv."""
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     archivo = RESULTADOS / "presupuesto.csv"
     fila = pd.DataFrame([{
         "modelo": modelo, "familia": familia, "configuraciones_probadas": configuraciones,
         "ajustes_totales": ajustes, "tiempo_total_s": round(segundos, 1),
-        "parametros_entrenables": parametros, "semillas": semillas, "nota": nota,
+        "parametros_entrenables": parametros, "semillas": semillas,
+        "hardware": hardware_ or hardware(), "nota": nota,
     }])
     if archivo.exists():
         previo = pd.read_csv(archivo)

@@ -1,0 +1,11 @@
+capa,tipo,salida,parametros
+entrada_pasado,Entrada,"[1, 14, 19]",0
+entrada_futuro,Entrada,"[1, 540]",0
+entrada_ruta,Entrada,[1],0
+gru,GRU,"[1, 14, 128]",156288
+emb,Embedding,"[1, 16]",3456
+cabeza.0,Dropout,"[1, 684]",0
+cabeza.1,Linear,"[1, 128]",87680
+cabeza.2,ReLU,"[1, 128]",0
+cabeza.3,Dropout,"[1, 128]",0
+cabeza.4,Linear,"[1, 30]",3870

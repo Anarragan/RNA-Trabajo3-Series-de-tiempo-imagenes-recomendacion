@@ -1,0 +1,12 @@
+# Módulo 1 (Python 3.12). Instalar con: pip install -r requirements.txt
+# En CPU, torch se puede instalar más liviano con:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+pandas>=2.2
+numpy>=1.26
+statsmodels>=0.14
+joblib>=1.3
+torch>=2.2
+optuna>=3.6
+pyyaml>=6.0
+matplotlib>=3.8
+streamlit>=1.40

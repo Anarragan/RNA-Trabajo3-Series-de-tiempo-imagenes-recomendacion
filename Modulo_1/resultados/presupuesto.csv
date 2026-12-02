@@ -1,3 +1,5 @@
-modelo,familia,configuraciones_probadas,ajustes_totales,tiempo_total_s,parametros_entrenables,semillas,nota
-ingenuo_estacional,referencia,1,0,6.9,0,1,"determinista, sin parámetros"
-sarima,referencia,16,3672,588.4,1187,1,un modelo por ruta (216); determinista; tiempo de reloj en paralelo
+modelo,familia,configuraciones_probadas,ajustes_totales,tiempo_total_s,parametros_entrenables,semillas,hardware,nota
+ingenuo_estacional,referencia,1,0,7.7,0,1,"CPU AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD (16 núcleos)","determinista, sin parámetros"
+sarima,referencia,16,3672,10777.0,1187,1,"CPU AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD (16 núcleos)",un modelo por ruta (216); determinista; tiempo de reloj en paralelo
+mlp,red neuronal,30,90,6149.0,287646,30,GPU Tesla T4 x2,modelo global; búsqueda bayesiana TPE (1395 s) + 30 semillas x 2 ajustes (4754 s)
+gru,red neuronal,30,90,12044.1,251294,30,GPU Tesla T4 x2,modelo global; búsqueda bayesiana TPE (2910 s) + 30 semillas x 2 ajustes (9135 s)

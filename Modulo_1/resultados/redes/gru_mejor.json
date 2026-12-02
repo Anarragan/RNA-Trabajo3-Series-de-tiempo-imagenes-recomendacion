@@ -1,0 +1,25 @@
+{
+  "familia": "gru",
+  "config": {
+    "ventana": 14,
+    "lr": 0.00015169485866534379,
+    "optimizador": "adam",
+    "weight_decay": 3.214023438340075e-06,
+    "dropout": 0.16911156455437026,
+    "lote": 128,
+    "emb": 16,
+    "capas": 2,
+    "unidades": 128
+  },
+  "epoca": 35,
+  "mae_validacion": 81.6395753975333,
+  "parametros": 251294,
+  "intentos": 30,
+  "segundos_busqueda": 2909.5,
+  "paso_origenes": 1,
+  "entrenamiento": {
+    "epocas_max": 40,
+    "paciencia": 6,
+    "tiempo_max": null
+  }
+}

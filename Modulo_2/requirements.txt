@@ -1,0 +1,14 @@
+# Entorno del Módulo 2 (Python 3.12). Instalar desde Modulo_2/:
+#   pip install -r requirements.txt
+# torch desde PyPI trae CUDA (varios GB). En CPU, instalar antes las versiones livianas:
+#   pip install torch==2.15.0 torchvision --index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+pandas==3.1.1
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+Pillow>=10
+torch==2.15.0
+torchvision
+streamlit==1.67.0
+altair==6.3.0

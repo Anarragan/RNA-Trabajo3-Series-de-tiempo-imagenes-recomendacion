@@ -11,3 +11,8 @@ __pycache__/
 
 # Temporales de descarga
 *.tmp
+
+# Datos crudos y cache de los modulos (no se versionan; ver README de cada modulo)
+datos_crudos/
+cache/
+demo/

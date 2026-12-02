@@ -7,7 +7,7 @@ Una carpeta por módulo. Cada una trae sus datos procesados, sus modelos entrena
 | Carpeta | Módulo | Datos | Modelos entrenados | Figuras | Documentación |
 |---|---|---|---|---|---|
 | [Modulo_1/](Modulo_1/) | Series de tiempo: pasajeros por ruta en los próximos 30 días | `data/` | `resultados/redes/*_modelo.pt` | `resultados/figuras/` | [docs/fundamentacion_matematica.md](Modulo_1/docs/fundamentacion_matematica.md), [resultados/negocio/respuestas.md](Modulo_1/resultados/negocio/respuestas.md) |
-| Modulo_2/ | Imágenes | — | — | — | **no está en el repositorio** |
+| [Modulo_2/](Modulo_2/) | Clasificación de conducción distractiva (imágenes) | en Kaggle (ver [Modulo_2/README.md](Modulo_2/README.md)) | `resultados/m2_resnet18_modelo_s42.pt` | `figuras/` | [Modulo_2/README.md](Modulo_2/README.md), [informe](Modulo_2/informe_modulo2.md) |
 | [Modulo_3/](Modulo_3/) | Recomendación de destinos de viaje | `datos/` | `modelos/` | `figuras/` y `resultados/fig_boxplot_ndcg10.png` | [Modulo_3/README.md](Modulo_3/README.md) |
 
 `requirements.txt` (raíz) es el entorno de los dos módulos. `Modulo_1/requirements.txt` solo existe para desplegar la app del Módulo 1 en Streamlit Community Cloud.

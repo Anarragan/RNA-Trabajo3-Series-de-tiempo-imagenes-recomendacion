@@ -86,7 +86,7 @@ ocup_base = float(op_base["ocupacion_objetivo"])
 
 st.title("Pronóstico de pasajeros y flota para los próximos 30 días")
 st.caption(f"Del {inicio:%d/%m/%Y} al {inicio + pd.Timedelta(days=29):%d/%m/%Y} · "
-           f"modelo {red.upper()} (el de menor error en la prueba)")
+           f"modelo {red.upper()} (el de menor error en validación)")
 
 c = st.columns([2, 1, 1])
 ruta = c[0].selectbox("Ruta", sorted(pronostico(0.9)["ruta"].unique()))

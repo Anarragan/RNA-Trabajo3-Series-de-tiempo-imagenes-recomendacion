@@ -3,14 +3,21 @@
 # se revisa en el análisis de sensibilidad) | EMPIRICO (se calcula con los datos de
 # entrenamiento cuando se llegue a las preguntas de negocio).
 
-# Capacidad por clase de vehículo (pasajeros)
+# Capacidad por clase de vehículo (pasajeros, SIN contar al conductor).
+# NORMA: Resolución 5443 de 2009 MinTransporte, art. 7: la capacidad de pasajeros es el
+# número de personas autorizadas en el vehículo INCLUYENDO al conductor, y debe coincidir
+# con la licencia de tránsito y la homologación. Aquí se usa esa capacidad menos 1.
+# Se usa el tope del rango de cada clase: el dato no trae la capacidad de cada vehículo.
 capacidad_por_clase:
-  AUTOMOVIL: 4      # SUPUESTO
+  AUTOMOVIL: 4      # SUPUESTO: sedán de 5 ocupantes (Res. 5443/2009, art. 7) menos el conductor
   CAMPERO: 9        # SUPUESTO: el P95 observado de pasajeros por despacho es 9
-  CAMIONETA: 9      # SUPUESTO
-  MICROBUS: 19      # NORMA: Ley 769 de 2002, art. 2 (10 a 19 pasajeros)
-  BUSETA: 30        # NORMA: Ley 769 de 2002, art. 2 (20 a 30 pasajeros)
-  BUS: 40           # SUPUESTO
+  CAMIONETA: 9      # SUPUESTO: tope de vehículos de hasta 9 pasajeros más el conductor
+  MICROBUS: 19      # NORMA: Ley 769 de 2002, art. 2 (microbús: 10 a 19 pasajeros)
+  BUSETA: 30        # NORMA: Ley 769 de 2002, art. 2 (buseta: 20 a 30 pasajeros)
+  BUS: 40           # SUPUESTO: Ley 769 de 2002, art. 2 solo fija el mínimo (> 30). 40 es una
+                    # configuración típica de bus intermunicipal; la NTC 5206:2009 (obligatoria
+                    # por Res. 4200 de 2016) fija requisitos de carrocería, no un número de sillas.
+                    # Es el parámetro más influyente: ver el tornado de P1.
 
 ocupacion_objetivo: 0.85   # SUPUESTO
 
@@ -54,12 +61,32 @@ conductores:
   # PENDIENTE: fuente primaria. Se usa solo para mostrar la sensibilidad.
   ausentismo_alto: 0.066
 
-# Costos (COP). SUPUESTOS para la pregunta 3.
+# Costos (COP de 2026). Todos son SUPUESTOS de mercado: ninguna norma fija estos valores.
+# Las conclusiones de P3 se prueban con múltiplos 0,25 a 8 del costo del pasajero perdido,
+# y P4 reporta el precio de convenio al que cambia la recomendación.
 costos:
+  # SUPUESTO. Las tarifas intermunicipales tienen libertad tarifaria (Res. 3600 de 2001
+  # MinTransporte, modificada por la Res. 20213040036325 de 2021): la norma no fija un
+  # valor. 45.000 es una tarifa típica de 80-150 km; la ruta media de la base tiene unos
+  # 237 km por carretera, así que probablemente es conservadora (equivale a un múltiplo
+  # mayor que 1 en P3).
   tarifa_promedio_por_pasajero: 45000
+  # SUPUESTO: costo diario de un vehículo propio (seguros SOAT/RC, mantenimiento,
+  # combustible, depreciación).
   costo_vehiculo_dia: 350000
+  # SUPUESTO calculado a partir de la norma: SMLMV 2026 = 1.750.905 (Decreto 1469 de 2025;
+  # suspendido y sustituido de forma transitoria por el Decreto 159 de 2026, que mantiene
+  # el aumento de 23 %). 1,25 SMLMV × factor prestacional ~1,5 (prestaciones, seguridad
+  # social, ARL de riesgo IV) ≈ 3,3 M/mes ≈ 127.000 por día laborado (26 días);
+  # 120.000 sin viáticos.
   costo_conductor_dia: 120000
+  # SUPUESTO: arriendo diario de un vehículo de pasajeros sin conductor. OJO: es un precio
+  # de van o microbús; el 61 % de los pasajeros viaja en rutas de BUS, donde el arriendo
+  # sería mayor. Por eso P4 tiende a favorecer el convenio en las rutas de bus.
   costo_arriendo_vehiculo_dia: 600000
+  # SUPUESTO: precio pactado por despacho de refuerzo. El Decreto 1079 de 2015 (Decreto
+  # Único Reglamentario del Sector Transporte) regula los convenios de colaboración
+  # empresarial, pero el precio lo negocian las empresas: ninguna norma lo fija.
   costo_convenio_por_despacho: 400000
 
 # Análisis de las preguntas de negocio (src/negocio/preguntas.py)

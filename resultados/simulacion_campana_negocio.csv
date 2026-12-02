@@ -1,0 +1,6 @@
+﻿Cluster,Usuarios_Cluster,Destino_ID,DestinationID,Destino,Tipo,Estado,Recomendaciones_Destino,Usuarios_Elegibles,Usuarios_Impactados,Proporcion_Audiencia,Afinidad_Promedio,Impresiones_Campana,CTR,Clics_Esperados,CVR,Conversiones_Esperadas
+0,164,935,936,Taj Mahal,Historical,Uttar Pradesh,83,164,33,0.2,0.07490215710166728,33,0.05,1.6500000000000001,0.1,0.16500000000000004
+1,215,610,611,Taj Mahal,Historical,Uttar Pradesh,212,214,43,0.2,0.26719203071538794,43,0.05,2.15,0.1,0.215
+2,224,119,120,Leh Ladakh,Adventure,Jammu and Kashmir,154,222,45,0.2,0.1980889873372184,45,0.05,2.25,0.1,0.225
+3,222,349,350,Leh Ladakh,Adventure,Jammu and Kashmir,214,221,45,0.2,0.23386195566919116,45,0.05,2.25,0.1,0.225
+4,174,54,55,Leh Ladakh,Adventure,Jammu and Kashmir,174,172,35,0.2,0.24317829310894012,35,0.05,1.75,0.1,0.17500000000000002

@@ -1,0 +1,20 @@
+﻿Tabla,Variable,Tipo,No_Nulos,N_Unicos,Ejemplo
+users,UserID,int64,999,999,1
+users,Name,str,999,20,Kavya
+users,Email,str,999,20,kavya@example.com
+users,Preferences,str,999,3,"Beaches, Historical"
+users,Gender,str,999,2,Female
+users,NumberOfAdults,int64,999,2,1
+users,NumberOfChildren,int64,999,3,0
+dest,DestinationID,int64,1000,1000,1
+dest,Name,str,1000,5,Taj Mahal
+dest,State,str,1000,5,Uttar Pradesh
+dest,Type,str,1000,5,Historical
+dest,Popularity,float64,1000,1000,8.691906258695031
+dest,BestTimeToVisit,str,1000,5,Nov-Feb
+inter,UserID,int64,1998,858,525
+inter,DestinationID,int64,1998,866,760
+inter,Rating,int64,1998,5,3
+inter,Fuente,str,1998,2,History
+inter,u_idx,int64,1998,858,524
+inter,i_idx,int64,1998,866,759

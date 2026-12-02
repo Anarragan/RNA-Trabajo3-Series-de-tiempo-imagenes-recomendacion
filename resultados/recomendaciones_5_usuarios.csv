@@ -1,0 +1,51 @@
+﻿usuario_idx,UserID,Preferencias_Usuario,Historial_Train,posicion,destino_idx,DestinationID,Destino_Recomendado,Tipo_Destino,Estado_Destino,puntuacion
+0,1,"Beaches, Historical",Taj Mahal (Historical),1,386,387,Goa Beaches,Beach,Goa,0.23469193279743195
+0,1,"Beaches, Historical",Taj Mahal (Historical),2,112,113,Jaipur City,City,Rajasthan,0.21925048530101776
+0,1,"Beaches, Historical",Taj Mahal (Historical),3,621,622,Goa Beaches,Beach,Goa,0.21752922236919403
+0,1,"Beaches, Historical",Taj Mahal (Historical),4,551,552,Goa Beaches,Beach,Goa,0.21590858697891235
+0,1,"Beaches, Historical",Taj Mahal (Historical),5,716,717,Goa Beaches,Beach,Goa,0.21586889028549194
+0,1,"Beaches, Historical",Taj Mahal (Historical),6,506,507,Goa Beaches,Beach,Goa,0.20703664422035217
+0,1,"Beaches, Historical",Taj Mahal (Historical),7,446,447,Goa Beaches,Beach,Goa,0.19806437194347382
+0,1,"Beaches, Historical",Taj Mahal (Historical),8,206,207,Goa Beaches,Beach,Goa,0.1960524022579193
+0,1,"Beaches, Historical",Taj Mahal (Historical),9,416,417,Goa Beaches,Beach,Goa,0.1940057873725891
+0,1,"Beaches, Historical",Taj Mahal (Historical),10,276,277,Goa Beaches,Beach,Goa,0.19101764261722565
+196,197,"Nature, Adventure",Taj Mahal (Historical),1,511,512,Goa Beaches,Beach,Goa,0.265818327665329
+196,197,"Nature, Adventure",Taj Mahal (Historical),2,921,922,Goa Beaches,Beach,Goa,0.2578722834587097
+196,197,"Nature, Adventure",Taj Mahal (Historical),3,566,567,Goa Beaches,Beach,Goa,0.25605517625808716
+196,197,"Nature, Adventure",Taj Mahal (Historical),4,116,117,Goa Beaches,Beach,Goa,0.25182753801345825
+196,197,"Nature, Adventure",Taj Mahal (Historical),5,286,287,Goa Beaches,Beach,Goa,0.25123706459999084
+196,197,"Nature, Adventure",Taj Mahal (Historical),6,386,387,Goa Beaches,Beach,Goa,0.25116297602653503
+196,197,"Nature, Adventure",Taj Mahal (Historical),7,446,447,Goa Beaches,Beach,Goa,0.24662962555885315
+196,197,"Nature, Adventure",Taj Mahal (Historical),8,61,62,Goa Beaches,Beach,Goa,0.2420690953731537
+196,197,"Nature, Adventure",Taj Mahal (Historical),9,871,872,Goa Beaches,Beach,Goa,0.24051101505756378
+196,197,"Nature, Adventure",Taj Mahal (Historical),10,372,373,Jaipur City,City,Rajasthan,0.23859646916389465
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),1,850,851,Taj Mahal,Historical,Uttar Pradesh,0.37116530537605286
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),2,950,951,Taj Mahal,Historical,Uttar Pradesh,0.34864717721939087
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),3,235,236,Taj Mahal,Historical,Uttar Pradesh,0.3453707993030548
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),4,610,611,Taj Mahal,Historical,Uttar Pradesh,0.34234559535980225
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),5,112,113,Jaipur City,City,Rajasthan,0.33496683835983276
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),6,345,346,Taj Mahal,Historical,Uttar Pradesh,0.3340986371040344
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),7,870,871,Taj Mahal,Historical,Uttar Pradesh,0.31506988406181335
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),8,190,191,Taj Mahal,Historical,Uttar Pradesh,0.3138103485107422
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),9,386,387,Goa Beaches,Beach,Goa,0.3094025254249573
+396,397,"Beaches, Historical",Leh Ladakh (Adventure); Jaipur City (City),10,954,955,Leh Ladakh,Adventure,Jammu and Kashmir,0.30874112248420715
+597,598,"Beaches, Historical",Taj Mahal (Historical),1,850,851,Taj Mahal,Historical,Uttar Pradesh,0.3581239581108093
+597,598,"Beaches, Historical",Taj Mahal (Historical),2,610,611,Taj Mahal,Historical,Uttar Pradesh,0.33922943472862244
+597,598,"Beaches, Historical",Taj Mahal (Historical),3,345,346,Taj Mahal,Historical,Uttar Pradesh,0.3270527124404907
+597,598,"Beaches, Historical",Taj Mahal (Historical),4,950,951,Taj Mahal,Historical,Uttar Pradesh,0.32156726717948914
+597,598,"Beaches, Historical",Taj Mahal (Historical),5,419,420,Leh Ladakh,Adventure,Jammu and Kashmir,0.3178868889808655
+597,598,"Beaches, Historical",Taj Mahal (Historical),6,510,511,Taj Mahal,Historical,Uttar Pradesh,0.3149053156375885
+597,598,"Beaches, Historical",Taj Mahal (Historical),7,694,695,Leh Ladakh,Adventure,Jammu and Kashmir,0.31409937143325806
+597,598,"Beaches, Historical",Taj Mahal (Historical),8,235,236,Taj Mahal,Historical,Uttar Pradesh,0.3106793165206909
+597,598,"Beaches, Historical",Taj Mahal (Historical),9,403,404,Kerala Backwaters,Nature,Kerala,0.3098140060901642
+597,598,"Beaches, Historical",Taj Mahal (Historical),10,372,373,Jaipur City,City,Rajasthan,0.3090655207633972
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),1,386,387,Goa Beaches,Beach,Goa,0.40933048725128174
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),2,701,702,Goa Beaches,Beach,Goa,0.3982822299003601
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),3,566,567,Goa Beaches,Beach,Goa,0.396901935338974
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),4,286,287,Goa Beaches,Beach,Goa,0.39687296748161316
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),5,61,62,Goa Beaches,Beach,Goa,0.3929670751094818
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),6,446,447,Goa Beaches,Beach,Goa,0.39266881346702576
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),7,536,537,Goa Beaches,Beach,Goa,0.3890617787837982
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),8,921,922,Goa Beaches,Beach,Goa,0.38657960295677185
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),9,850,851,Taj Mahal,Historical,Uttar Pradesh,0.3835935890674591
+802,803,"Nature, Adventure",Goa Beaches (Beach); Leh Ladakh (Adventure),10,476,477,Goa Beaches,Beach,Goa,0.37958139181137085

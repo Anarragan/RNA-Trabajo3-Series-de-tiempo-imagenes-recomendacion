@@ -2,6 +2,7 @@ import os
 import copy
 import random
 import time
+import argparse
 import numpy as np
 import pandas as pd
 import torch
@@ -9,39 +10,34 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 
-from config import MODELOS_DIR, RESULTADOS_DIR, SEED
+from config import (
+    MODELOS_DIR,
+    MODELO_CANONICO,
+    RESULTADOS_DIR,
+    SEED,
+    TOP_K,
+    EMB_DIM,
+    HIDDEN_DIM,
+    NUM_NEGATIVOS,
+    BATCH_SIZE,
+    EPOCHS,
+    LR,
+    WEIGHT_DECAY,
+    DROPOUT,
+    PATIENCE,
+    COLD_DROPOUT,
+    ESPACIO_BUSQUEDA_HP,
+    NUM_SEMILLAS,
+)
 from preparacion_datos import cargar_y_particionar
 from preprocesamiento import preprocesar_features
 
-# ============================================================
-# 1. CONFIGURACIÓN POR DEFECTO
-# ============================================================
-
-EMB_DIM = 32
-HIDDEN_DIM = 64
-
-NUM_NEGATIVOS = 5
-BATCH_SIZE = 64
-EPOCHS = 40
-
-LR = 0.001
-WEIGHT_DECAY = 0.0005
-DROPOUT = 0.25
-
-PATIENCE = 7
-TOP_K = 10
-N_CORRIDAS = 30
-COLD_DROPOUT = 0.30
-
+N_CORRIDAS = NUM_SEMILLAS
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 os.makedirs(MODELOS_DIR, exist_ok=True)
 os.makedirs(RESULTADOS_DIR, exist_ok=True)
 
-
-# ============================================================
-# 2. REPRODUCIBILIDAD Y CONTEO DE PARÁMETROS
-# ============================================================
 
 def fijar_semilla(seed: int):
     random.seed(seed)
@@ -58,10 +54,6 @@ def contar_parametros(model: nn.Module) -> int:
     return int(sum(p.numel() for p in model.parameters() if p.requires_grad))
 
 
-# ============================================================
-# 3. PREPARACIÓN DE DATOS
-# ============================================================
-
 def preparar_datos():
     datos = cargar_y_particionar()
     prep = preprocesar_features(datos)
@@ -69,11 +61,7 @@ def preparar_datos():
     def convertir(df):
         if df.empty:
             return {}
-        return (
-            df.groupby("u_idx")["i_idx"]
-            .apply(lambda x: set(x.astype(int)))
-            .to_dict()
-        )
+        return df.groupby("u_idx")["i_idx"].apply(lambda x: set(x.astype(int))).to_dict()
 
     train_user_items = convertir(datos["train_df"])
     val_user_items = convertir(datos["val_df"])
@@ -103,12 +91,8 @@ def preparar_datos():
     }
 
 
-# ============================================================
-# 4. DATASET BPR
-# ============================================================
-
 class BPRDataset(Dataset):
-    def __init__(self, train_df, n_items, positivos, num_neg=5, seed=42):
+    def __init__(self, train_df, n_items, positivos, num_neg=NUM_NEGATIVOS, seed=SEED):
         self.users = train_df["u_idx"].to_numpy(dtype=int)
         self.items = train_df["i_idx"].to_numpy(dtype=int)
         self.n_items = n_items
@@ -128,9 +112,7 @@ class BPRDataset(Dataset):
         self.candidatos = {}
         for u in np.unique(self.users):
             vistos = self.positivos.get(int(u), set())
-            self.candidatos[int(u)] = np.array(
-                [i for i in range(self.n_items) if i not in vistos], dtype=int
-            )
+            self.candidatos[int(u)] = np.array([i for i in range(self.n_items) if i not in vistos], dtype=int)
 
     def __len__(self):
         return len(self.users)
@@ -158,10 +140,6 @@ class BPRDataset(Dataset):
             torch.tensor(negativos, dtype=torch.long),
         )
 
-
-# ============================================================
-# 5. ARQUITECTURA TWO-TOWER PARAMETRIZABLE
-# ============================================================
 
 class TwoTowerBPR(nn.Module):
     def __init__(
@@ -243,10 +221,6 @@ class TwoTowerBPR(nn.Module):
         return u_vec @ i_vec.T
 
 
-# ============================================================
-# 6. PÉRDIDA BPR Y EVALUACIÓN
-# ============================================================
-
 def bpr_loss(pos, neg):
     return -F.logsigmoid(pos.unsqueeze(1) - neg).mean()
 
@@ -288,17 +262,12 @@ def evaluar(scores, relevantes, vistos=None, k=TOP_K):
 
 
 def recomendar_nn(u_idx, all_u_vec, all_i_vec, train_user_items, k=TOP_K, filtrar_vistos=True):
-    """Compatibilidad directa con módulos externos (ej. negocio.py y app web)."""
     scores = all_u_vec[u_idx] @ all_i_vec.T
     if filtrar_vistos:
         vistos = list(train_user_items.get(u_idx, set()))
         scores[vistos] = -np.inf
     return np.argsort(-scores)[:k].tolist()
 
-
-# ============================================================
-# 7. ENTRENAMIENTO DE UNA CORRIDA
-# ============================================================
 
 def entrenar_una_corrida(
     datos,
@@ -398,20 +367,9 @@ def entrenar_una_corrida(
     return model, historial, mejor_ndcg, mejor_epoca
 
 
-# ============================================================
-# 8. BÚSQUEDA DE HIPERPARÁMETROS (PRESUPUESTO EXPLÍCITO)
-# ============================================================
-
 def buscar_hiperparametros(datos, seed: int = SEED) -> pd.DataFrame:
-    """Evalúa 6 configuraciones explícitas sobre validación para justificar la arquitectura final."""
-    espacio_busqueda = [
-        {"config_id": "C1_emb16_lr0.003_drop0.20", "emb_dim": 16, "hidden_dim": 32, "lr": 0.003, "dropout": 0.20},
-        {"config_id": "C2_emb16_lr0.001_drop0.25", "emb_dim": 16, "hidden_dim": 32, "lr": 0.001, "dropout": 0.25},
-        {"config_id": "C3_emb32_lr0.003_drop0.25", "emb_dim": 32, "hidden_dim": 64, "lr": 0.003, "dropout": 0.25},
-        {"config_id": "C4_emb32_lr0.001_drop0.25", "emb_dim": 32, "hidden_dim": 64, "lr": 0.001, "dropout": 0.25},
-        {"config_id": "C5_emb32_lr0.001_drop0.35", "emb_dim": 32, "hidden_dim": 64, "lr": 0.001, "dropout": 0.35},
-        {"config_id": "C6_emb64_lr0.001_drop0.30", "emb_dim": 64, "hidden_dim": 128, "lr": 0.001, "dropout": 0.30},
-    ]
+    """Evalúa las configuraciones definidas en config.py sobre validación."""
+    espacio_busqueda = ESPACIO_BUSQUEDA_HP
 
     print("\n" + "=" * 65)
     print(f"BÚSQUEDA DE HIPERPARÁMETROS EN VALIDACIÓN ({len(espacio_busqueda)} CONFIGURACIONES)")
@@ -453,10 +411,6 @@ def buscar_hiperparametros(datos, seed: int = SEED) -> pd.DataFrame:
     return df_hp
 
 
-# ============================================================
-# 9. BASELINE POPULARIDAD, PERFILES Y ACTIVIDAD
-# ============================================================
-
 def scores_popularidad(datos):
     frecuencia = (
         datos["train_df"]["i_idx"]
@@ -468,7 +422,6 @@ def scores_popularidad(datos):
 
 
 def generar_recomendaciones(scores, datos, cantidad=5, k=TOP_K):
-    """Genera Top-K para 5 perfiles distintos incluyendo preferencias, historial y nombres de destino."""
     resultados = []
     users_df = datos["users_df"]
     dest_df = datos["dest_df"]
@@ -480,9 +433,7 @@ def generar_recomendaciones(scores, datos, cantidad=5, k=TOP_K):
     for u in usuarios_seleccionados:
         u_row = users_df.iloc[u]
         vistos = datos["train_user_items"].get(u, set())
-        historial_nombres = [
-            f"{dest_df.iloc[i]['Name']} ({dest_df.iloc[i]['Type']})" for i in sorted(vistos)
-        ]
+        historial_nombres = [f"{dest_df.iloc[i]['Name']} ({dest_df.iloc[i]['Type']})" for i in sorted(vistos)]
 
         puntuaciones = scores[u].copy()
         if vistos:
@@ -536,17 +487,11 @@ def analizar_actividad(scores, datos, k=TOP_K):
         return df
 
     mediana = df["interacciones_train"].median()
-    df["grupo_actividad"] = np.where(
-        df["interacciones_train"] <= mediana, "Baja actividad", "Alta actividad"
-    )
+    df["grupo_actividad"] = np.where(df["interacciones_train"] <= mediana, "Baja actividad", "Alta actividad")
     return df
 
 
-# ============================================================
-# 10. EJECUCIÓN COMPLETA (30 SEMILLAS)
-# ============================================================
-
-def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool = True):
+def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool = True, reentrenar: bool = False):
     inicio = time.time()
     print("=" * 65)
     print("RECOMENDADOR TWO-TOWER BPR")
@@ -609,7 +554,6 @@ def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool =
     )
     resumen.to_csv(os.path.join(RESULTADOS_DIR, "resumen_twotower.csv"))
 
-    # Comparación con Popularidad
     scores_pop = scores_popularidad(datos)
     metricas_pop = evaluar(scores_pop, datos["test_user_items"], vistos_test, k=TOP_K)
     metricas_nn = {col: float(df[col].mean()) for col in cols_metricas}
@@ -621,7 +565,6 @@ def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool =
     ])
     comparacion.to_csv(os.path.join(RESULTADOS_DIR, "comparacion_modelos.csv"), index=False)
 
-    # Cold-Start
     mejor_modelo.eval()
     with torch.no_grad():
         scores_cold = mejor_modelo.score_all(uf, itf, cold=True).detach().cpu().numpy()
@@ -633,11 +576,9 @@ def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool =
     ])
     comparacion_cold.to_csv(os.path.join(RESULTADOS_DIR, "comparacion_cold_start.csv"), index=False)
 
-    # 5 usuarios con perfiles distintos + historial
     recomendaciones = generar_recomendaciones(scores_mejor, datos, cantidad=5)
     recomendaciones.to_csv(os.path.join(RESULTADOS_DIR, "recomendaciones_5_usuarios.csv"), index=False, encoding="utf-8-sig")
 
-    # Actividad
     actividad = analizar_actividad(scores_mejor, datos)
     actividad.to_csv(os.path.join(RESULTADOS_DIR, "analisis_actividad_usuarios.csv"), index=False)
     if not actividad.empty:
@@ -645,36 +586,39 @@ def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool =
             {"interacciones_train": "mean", "Precision@10": "mean", "Recall@10": "mean"}
         ).reset_index().to_csv(os.path.join(RESULTADOS_DIR, "resumen_actividad_usuarios.csv"), index=False)
 
-    # Guardar checkpoint completo (compatible con negocio.py y app web)
-    with torch.no_grad():
-        u_idx_t = torch.arange(datos["n_users"], device=DEVICE)
-        i_idx_t = torch.arange(datos["n_items"], device=DEVICE)
-        all_u_vec = mejor_modelo.encode_user(u_idx_t, uf, cold=False).detach().cpu().numpy()
-        all_i_vec = mejor_modelo.encode_item(i_idx_t, itf).detach().cpu().numpy()
-
-    ruta_modelo = os.path.join(MODELOS_DIR, "modelo_twotower_bpr.pt")
-    torch.save(
-        {
-            "state_dict": mejor_modelo.state_dict(),
-            "n_users": datos["n_users"],
-            "n_items": datos["n_items"],
-            "user_feature_dim": uf.shape[1],
-            "item_feature_dim": itf.shape[1],
-            "emb_dim": EMB_DIM,
-            "hidden_dim": HIDDEN_DIM,
-            "dropout": DROPOUT,
-            "cold_dropout": COLD_DROPOUT,
-            "parametros_entrenables": n_params_nn,
-            "seed": mejor_seed,
-            "best_validation_ndcg": mejor_val,
-            "all_scores": scores_mejor,
-            "all_u_vec": all_u_vec,
-            "all_i_vec": all_i_vec,
-        },
-        ruta_modelo,
-    )
-
     pd.DataFrame(mejor_historial).to_csv(os.path.join(RESULTADOS_DIR, "historial_entrenamiento.csv"), index=False)
+
+    # Guardar checkpoint canónico solo si falta o si se solicita con --reentrenar
+    if not MODELO_CANONICO.exists() or reentrenar:
+        with torch.no_grad():
+            u_idx_t = torch.arange(datos["n_users"], device=DEVICE)
+            i_idx_t = torch.arange(datos["n_items"], device=DEVICE)
+            all_u_vec = mejor_modelo.encode_user(u_idx_t, uf, cold=False).detach().cpu().numpy()
+            all_i_vec = mejor_modelo.encode_item(i_idx_t, itf).detach().cpu().numpy()
+
+        torch.save(
+            {
+                "state_dict": mejor_modelo.state_dict(),
+                "n_users": datos["n_users"],
+                "n_items": datos["n_items"],
+                "user_feature_dim": uf.shape[1],
+                "item_feature_dim": itf.shape[1],
+                "emb_dim": EMB_DIM,
+                "hidden_dim": HIDDEN_DIM,
+                "dropout": DROPOUT,
+                "cold_dropout": COLD_DROPOUT,
+                "parametros_entrenables": n_params_nn,
+                "seed": mejor_seed,
+                "best_validation_ndcg": mejor_val,
+                "all_scores": scores_mejor,
+                "all_u_vec": all_u_vec,
+                "all_i_vec": all_i_vec,
+            },
+            MODELO_CANONICO,
+        )
+        print(f"[OK] Modelo canónico guardado en: {MODELO_CANONICO}")
+    else:
+        print(f"[INFO] Modelo canónico conservado sin cambios en {MODELO_CANONICO} (usa --reentrenar para sobrescribir).")
 
     print("\n" + "=" * 65)
     print(f"RESULTADOS FINALES (Parámetros entrenables Two-Tower: {n_params_nn:,})")
@@ -684,4 +628,14 @@ def ejecutar_experimento(n_corridas: int = N_CORRIDAS, ejecutar_busqueda: bool =
 
 
 if __name__ == "__main__":
-    ejecutar_experimento(n_corridas=N_CORRIDAS, ejecutar_busqueda=True)
+    parser = argparse.ArgumentParser(description="Búsqueda de hiperparámetros y 30 corridas Two-Tower BPR.")
+    parser.add_argument("--n_corridas", type=int, default=N_CORRIDAS, help="Número de corridas (default: 30).")
+    parser.add_argument("--sin_busqueda", action="store_true", help="Omite la búsqueda de hiperparámetros.")
+    parser.add_argument("--reentrenar", action="store_true", help="Sobrescribe modelos/modelo_twotower_bpr.pt si ya existe.")
+    args = parser.parse_args()
+
+    ejecutar_experimento(
+        n_corridas=args.n_corridas,
+        ejecutar_busqueda=not args.sin_busqueda,
+        reentrenar=args.reentrenar,
+    )

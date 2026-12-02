@@ -23,7 +23,6 @@ import sys
 import time
 from pathlib import Path
 
-import optuna
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -105,6 +104,7 @@ def main(familia, conf, rapido=False):
               f"{n_par} parámetros | {filas[-1]['segundos']} s", flush=True)
         return mae
 
+    import optuna   # aquí y no arriba: la app importa este módulo y no necesita optuna
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     estudio = optuna.create_study(
         direction="minimize",

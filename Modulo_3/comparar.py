@@ -5,20 +5,27 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.decomposition import TruncatedSVD
 import torch
-import torch.nn as nn
 
-from config import RESULTADOS_DIR
+from config import (
+    FIGURAS_DIR,
+    RESULTADOS_DIR,
+    SEED,
+    TOP_K,
+    EMB_DIM,
+    NUM_NEGATIVOS,
+    BATCH_SIZE,
+    EPOCHS,
+    LR,
+    WEIGHT_DECAY,
+    NUM_SEMILLAS,
+    NUM_SEMILLAS_DEMO,
+)
 from preparacion_datos import cargar_y_particionar
 from preprocesamiento import preprocesar_features
 from recomendacion_popularidad import calcular_popularidad_train, recomendar_popularidad
 from svd import recomendar_svd
-from red_neuronal import TwoTowerBPR, bpr_loss, EMB_DIM, NUM_NEGATIVOS, BATCH_SIZE, EPOCHS, LR, WEIGHT_DECAY
+from red_neuronal import TwoTowerBPR, bpr_loss
 from metricas import ndcg_at_k
-
-NUM_SEMILLAS = 30
-NUM_SEMILLAS_DEMO = 5
-SEMILLA_INICIAL = 42
-K_EVAL = 10
 
 
 def particionar_con_semilla(inter_unicas: pd.DataFrame, seed: int):
@@ -46,7 +53,7 @@ def particionar_con_semilla(inter_unicas: pd.DataFrame, seed: int):
     return train_df, train_user_items, test_user_items
 
 
-def evaluar_ndcg_promedio(recomendaciones_por_usuario: dict, test_user_items: dict, k: int = K_EVAL) -> float:
+def evaluar_ndcg_promedio(recomendaciones_por_usuario: dict, test_user_items: dict, k: int = TOP_K) -> float:
     """Calcula el NDCG@K promedio sobre los usuarios de evaluación."""
     valores = [
         ndcg_at_k(recomendaciones_por_usuario[u], relevantes, k=k)
@@ -65,8 +72,9 @@ def entrenar_evaluar_nn_rapido(
     n_users: int,
     n_items: int,
     seed: int,
+    k: int = TOP_K,
 ) -> float:
-    """Entrena la red Two-Tower con BPR vectorizado por semilla y devuelve NDCG@10 en test."""
+    """Entrena la red Two-Tower con BPR vectorizado por semilla y devuelve NDCG@K en test."""
     np.random.seed(seed)
     torch.manual_seed(seed)
 
@@ -109,13 +117,13 @@ def entrenar_evaluar_nn_rapido(
     for u in test_user_items.keys():
         scores = all_u[u] @ all_i.T
         scores[list(train_user_items.get(u, set()))] = -np.inf
-        recs_nn[u] = np.argsort(scores)[::-1][:K_EVAL].tolist()
+        recs_nn[u] = np.argsort(scores)[::-1][:k].tolist()
 
-    return evaluar_ndcg_promedio(recs_nn, test_user_items, k=K_EVAL)
+    return evaluar_ndcg_promedio(recs_nn, test_user_items, k=k)
 
 
-def generar_boxplot(df_semillas: pd.DataFrame, ruta_salida, n_semillas: int):
-    """Genera y guarda el diagrama de caja comparando la distribución de NDCG@10 entre modelos."""
+def generar_boxplot(df_semillas: pd.DataFrame, ruta_salida, n_semillas: int, k: int = TOP_K):
+    """Genera y guarda el diagrama de caja comparando la distribución de NDCG@K entre modelos."""
     modelos = ["Popularidad", "SVD", "TwoTower_BPR"]
     etiquetas = ["Popularidad\n(Baseline)", "SVD\n(Filtrado Colaborativo)", "Two-Tower BPR\n(Red Neuronal Híbrida)"]
     datos_caja = [df_semillas[m].values for m in modelos]
@@ -136,13 +144,13 @@ def generar_boxplot(df_semillas: pd.DataFrame, ruta_salida, n_semillas: int):
         patch.set_facecolor(color)
         patch.set_alpha(0.75)
 
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(SEED)
     for idx, vals in enumerate(datos_caja, start=1):
         jitter = rng.normal(loc=idx, scale=0.05, size=len(vals))
         ax.scatter(jitter, vals, color="#2c3e50", alpha=0.45, s=18, zorder=3)
 
-    ax.set_title(f"Distribución de NDCG@10 en {n_semillas} semillas aleatorias por modelo", fontsize=13, fontweight="bold", pad=12)
-    ax.set_ylabel("NDCG@10 (Conjunto de Prueba)", fontsize=11)
+    ax.set_title(f"Distribución de NDCG@{k} en {n_semillas} semillas aleatorias por modelo", fontsize=13, fontweight="bold", pad=12)
+    ax.set_ylabel(f"NDCG@{k} (Conjunto de Prueba)", fontsize=11)
     ax.grid(axis="y", linestyle="--", alpha=0.5)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
@@ -152,8 +160,10 @@ def generar_boxplot(df_semillas: pd.DataFrame, ruta_salida, n_semillas: int):
     plt.close(fig)
 
 
-def ejecutar_comparacion_30_semillas(demo: bool = False):
-    num_semillas = NUM_SEMILLAS_DEMO if demo else NUM_SEMILLAS
+def ejecutar_comparacion_30_semillas(demo: bool = False, n_semillas: int = None, k: int = TOP_K):
+    if n_semillas is None:
+        n_semillas = NUM_SEMILLAS_DEMO if demo else NUM_SEMILLAS
+
     t0 = time.time()
     datos_base = cargar_y_particionar()
     prep_base = preprocesar_features(datos_base)
@@ -165,9 +175,9 @@ def ejecutar_comparacion_30_semillas(demo: bool = False):
         inter_unicas = datos_base["inter"].drop_duplicates(subset=["u_idx", "i_idx"]).copy()
     else:
         partes = [
-            datos_base[k]
-            for k in ("train_df", "val_df", "test_df", "train", "val", "validacion", "test", "prueba")
-            if k in datos_base and isinstance(datos_base[k], pd.DataFrame)
+            datos_base[key]
+            for key in ("train_df", "val_df", "test_df", "train", "val", "validacion", "test", "prueba")
+            if key in datos_base and isinstance(datos_base[key], pd.DataFrame)
         ]
         if not partes:
             raise KeyError(f"Claves disponibles en datos_base: {list(datos_base.keys())}")
@@ -177,35 +187,32 @@ def ejecutar_comparacion_30_semillas(demo: bool = False):
     i_feat_t = torch.tensor(prep_base["item_features"], dtype=torch.float32)
 
     registros = []
-    print(f"\n=== EJECUTANDO COMPARACIÓN MULTI-SEMILLA ({num_semillas} SEMILLAS) ===")
+    print(f"\n=== EJECUTANDO COMPARACIÓN MULTI-SEMILLA ({n_semillas} SEMILLAS) ===")
 
-    for i in range(num_semillas):
-        seed = SEMILLA_INICIAL + i
+    for i in range(n_semillas):
+        seed = SEED + i
         train_df, train_user_items, test_user_items = particionar_con_semilla(inter_unicas, seed)
 
-        # 1. Popularidad
         ranking_pop = calcular_popularidad_train(train_df, n_items)
         recs_pop = {
-            u: recomendar_popularidad(u, ranking_pop, train_user_items, k=K_EVAL, filtrar_vistos=True)
+            u: recomendar_popularidad(u, ranking_pop, train_user_items, k=k, filtrar_vistos=True)
             for u in test_user_items.keys()
         }
-        ndcg_pop = evaluar_ndcg_promedio(recs_pop, test_user_items, k=K_EVAL)
+        ndcg_pop = evaluar_ndcg_promedio(recs_pop, test_user_items, k=k)
 
-        # 2. SVD
         R_train = np.zeros((n_users, n_items), dtype=np.float32)
         for row in train_df.itertuples():
             R_train[row.u_idx, row.i_idx] = float(row.Rating)
         svd = TruncatedSVD(n_components=EMB_DIM, random_state=seed)
         scores_svd = svd.fit_transform(R_train) @ svd.components_
         recs_svd = {
-            u: recomendar_svd(u, scores_svd, train_user_items, k=K_EVAL, filtrar_vistos=True)
+            u: recomendar_svd(u, scores_svd, train_user_items, k=k, filtrar_vistos=True)
             for u in test_user_items.keys()
         }
-        ndcg_svd = evaluar_ndcg_promedio(recs_svd, test_user_items, k=K_EVAL)
+        ndcg_svd = evaluar_ndcg_promedio(recs_svd, test_user_items, k=k)
 
-        # 3. Red Neuronal Two-Tower BPR
         ndcg_nn = entrenar_evaluar_nn_rapido(
-            train_df, train_user_items, test_user_items, u_feat_t, i_feat_t, n_users, n_items, seed
+            train_df, train_user_items, test_user_items, u_feat_t, i_feat_t, n_users, n_items, seed, k=k
         )
 
         registros.append(
@@ -219,38 +226,37 @@ def ejecutar_comparacion_30_semillas(demo: bool = False):
 
         if (i + 1) % 5 == 0 or i == 0:
             print(
-                f"Progreso [{i + 1:2d}/{num_semillas}] (seed={seed}) | "
+                f"Progreso [{i + 1:2d}/{n_semillas}] (seed={seed}) | "
                 f"Pop: {ndcg_pop:.4f} | SVD: {ndcg_svd:.4f} | TwoTower: {ndcg_nn:.4f}"
             )
 
     df_semillas = pd.DataFrame(registros)
 
-    # Resumen estadístico por modelo
     resumen = []
     for modelo in ["Popularidad", "SVD", "TwoTower_BPR"]:
         serie = df_semillas[modelo]
         resumen.append(
             {
                 "Modelo": modelo,
-                "Media_NDCG@10": round(float(serie.mean()), 4),
-                "Std_NDCG@10": round(float(serie.std(ddof=1)), 4),
-                "Mejor_NDCG@10": round(float(serie.max()), 4),
-                "Peor_NDCG@10": round(float(serie.min()), 4),
+                f"Media_NDCG@{k}": round(float(serie.mean()), 4),
+                f"Std_NDCG@{k}": round(float(serie.std(ddof=1)), 4),
+                f"Mejor_NDCG@{k}": round(float(serie.max()), 4),
+                f"Peor_NDCG@{k}": round(float(serie.min()), 4),
             }
         )
 
     df_resumen = pd.DataFrame(resumen)
-    print(f"\n=== RESUMEN ESTADÍSTICO DE NDCG@10 ({num_semillas} SEMILLAS) ===")
+    print(f"\n=== RESUMEN ESTADÍSTICO DE NDCG@{k} ({n_semillas} SEMILLAS) ===")
     print(df_resumen.to_string(index=False))
     print(f"\nTiempo total de ejecución: {time.time() - t0:.1f} segundos.")
 
     ruta_semillas = RESULTADOS_DIR / "ndcg10_30_semillas.csv"
     ruta_resumen = RESULTADOS_DIR / "resumen_estadistico_30_semillas.csv"
-    ruta_figura = RESULTADOS_DIR / "fig_boxplot_ndcg10.png"
+    ruta_figura = FIGURAS_DIR / "fig_boxplot_ndcg10.png"
 
     df_semillas.to_csv(ruta_semillas, index=False)
     df_resumen.to_csv(ruta_resumen, index=False)
-    generar_boxplot(df_semillas, ruta_figura, num_semillas)
+    generar_boxplot(df_semillas, ruta_figura, n_semillas, k=k)
 
     print(f"Resultados por semilla guardados en: {ruta_semillas}")
     print(f"Resumen estadístico guardado en:    {ruta_resumen}")
@@ -260,5 +266,7 @@ def ejecutar_comparacion_30_semillas(demo: bool = False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Comparación multi-semilla Módulo 3.")
     parser.add_argument("--demo", action="store_true", help="Modo demo: 5 semillas en vez de 30.")
+    parser.add_argument("--n_semillas", type=int, default=None, help="Número de semillas a evaluar.")
+    parser.add_argument("--k", type=int, default=TOP_K, help="Top-K para evaluación.")
     args = parser.parse_args()
-    ejecutar_comparacion_30_semillas(demo=args.demo)
+    ejecutar_comparacion_30_semillas(demo=args.demo, n_semillas=args.n_semillas, k=args.k)

@@ -94,12 +94,13 @@ class Predictor:
         x.requires_grad_(True)
         logits = self.modelo(x)
         probs = F.softmax(logits, dim=1)[0]
-        idx = int(probs.argmax())
-        prob_alerta = float(probs[self.idx_alerta].sum())
+        probs_v = probs.detach()  # valores para leer/reportar (sin el grafo de gradientes)
+        idx = int(probs_v.argmax())
+        prob_alerta = float(probs_v[self.idx_alerta].sum())
 
         salida = {
             "clase": self.clases[idx],
-            "probabilidades": {c: round(float(probs[i]), 4) for i, c in enumerate(self.clases)},
+            "probabilidades": {c: round(float(probs_v[i]), 4) for i, c in enumerate(self.clases)},
             "prob_alerta": round(prob_alerta, 4),
             "alerta": bool(prob_alerta >= umbral_alerta),
         }

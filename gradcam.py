@@ -126,6 +126,31 @@ class Predictor:
         return base64.b64encode(buf.getvalue()).decode()
 
 
+def _buscar(raiz: Path, *nombres) -> Path | None:
+    """Devuelve el primer archivo que coincida con alguno de los patrones bajo 'raiz'."""
+    for patron in nombres:
+        encontrado = next(raiz.rglob(patron), None)
+        if encontrado is not None:
+            return encontrado
+    return None
+
+
+def _base_imagenes(datos: Path, rutas) -> Path:
+    """
+    Encuentra la carpeta que contiene las subcarpetas de clase. Tolera que el
+    dataset de Kaggle tenga un nivel extra (p. ej. 'Multi-Class Driver Behavior
+    Image Dataset/turning/...').
+    """
+    r0 = str(rutas[0]).replace("\\", "/")
+    if (datos / r0).exists():
+        return datos
+    clase0 = r0.split("/")[0]
+    for d in datos.rglob(clase0):
+        if d.is_dir() and (d.parent / r0).exists():
+            return d.parent
+    return datos  # se deja igual; el montaje avisará si no halla imágenes
+
+
 def montaje(pesos: Path, pred: Path, datos: Path, salida: Path, n=6):
     import matplotlib
     matplotlib.use("Agg")
@@ -139,9 +164,17 @@ def montaje(pesos: Path, pred: Path, datos: Path, salida: Path, n=6):
     sel_er = np.where(y != p)[0]; sel_er = sel_er[np.argsort(-conf[sel_er])][:n]
     idxs = list(sel_ac) + list(sel_er)
 
+    base = _base_imagenes(datos, rutas)
+    if base != datos:
+        print(f"[gradcam] imágenes encontradas en subcarpeta: {base}")
+
     fig, ejes = plt.subplots(2, len(idxs), figsize=(2.6 * len(idxs), 5.6))
     for col, i in enumerate(idxs):
-        ruta_img = datos / str(rutas[i]).replace("\\", "/")
+        ruta_img = base / str(rutas[i]).replace("\\", "/")
+        if not ruta_img.exists():  # último recurso: buscar por nombre de archivo
+            alterno = next(base.rglob(Path(str(rutas[i])).name), None)
+            if alterno is not None:
+                ruta_img = alterno
         try:
             img = Image.open(ruta_img).convert("RGB")
         except Exception:
@@ -166,13 +199,32 @@ def montaje(pesos: Path, pred: Path, datos: Path, salida: Path, n=6):
 
 def main():
     ap = argparse.ArgumentParser(description="Grad-CAM Módulo 2")
-    ap.add_argument("--pesos", type=Path, required=True)
-    ap.add_argument("--pred", type=Path, required=True)
-    ap.add_argument("--datos", type=Path, required=True)
+    ap.add_argument("--raiz", type=Path, default=None,
+                    help="Carpeta donde autodetectar pesos, predicciones e imágenes "
+                         "(p. ej. /kaggle/input). Si se da, no hace falta --pesos/--pred/--datos.")
+    ap.add_argument("--pesos", type=Path, default=None)
+    ap.add_argument("--pred", type=Path, default=None)
+    ap.add_argument("--datos", type=Path, default=None)
     ap.add_argument("--salida", type=Path, default=Path("figuras"))
     ap.add_argument("--n", type=int, default=6, help="Aciertos y errores a mostrar (de cada uno)")
     args = ap.parse_args()
-    montaje(args.pesos, args.pred, args.datos, args.salida, args.n)
+
+    pesos, pred, datos = args.pesos, args.pred, args.datos
+    if args.raiz is not None:
+        pesos = pesos or _buscar(args.raiz, "m2_resnet18_modelo_s42.pt", "*modelo*s42.pt", "*modelo*.pt")
+        pred = pred or _buscar(args.raiz, "m2_resnet18_modelo_s42.npz", "*modelo*s42.npz", "*modelo*.npz")
+        if datos is None:
+            carpeta_turning = _buscar(args.raiz, "turning")
+            datos = carpeta_turning.parent if carpeta_turning is not None else args.raiz
+        print(f"[gradcam] pesos: {pesos}\n[gradcam] predicciones: {pred}\n[gradcam] imágenes (raíz): {datos}")
+
+    faltan = [n for n, v in [("--pesos", pesos), ("--pred", pred), ("--datos", datos)] if v is None]
+    if faltan:
+        ap.error("No se encontraron: " + ", ".join(faltan) +
+                 ". Pásalos a mano o revisa --raiz (¿apunta a la carpeta correcta?).")
+
+    args.salida.mkdir(parents=True, exist_ok=True)
+    montaje(pesos, pred, datos, args.salida, args.n)
 
 
 if __name__ == "__main__":

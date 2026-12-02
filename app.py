@@ -14,8 +14,8 @@ Streamlit Community Cloud (https://share.streamlit.io) apuntando a app.py. El li
 que genera es el que se entrega.
 
 PENDIENTE DEL GRUPO (ver APP_INTEGRADA.md):
-  - Módulo 1: envolver el cuerpo de Modulo_1/app.py en una función main() (hoy corre al importarse).
-  - Rellenar los enlaces de ENLACES (reporte y videos).
+  - Instalar las dependencias de los tres módulos (requirements.txt de cada carpeta).
+  - Rellenar en ENLACES el reporte técnico y el video promocional.
 """
 import importlib
 import os
@@ -48,30 +48,36 @@ MODULOS = {
 }
 
 
-def cargar_modulo(carpeta: str, modulo: str, funcion: str) -> None:
-    """Carga la app de un módulo y la dibuja, aislando su carpeta en sys.path y el cwd.
+def cargar_modulo(carpeta: str, modulo: str, funcion: str = "main") -> None:
+    """Carga la app de un módulo y la dibuja dentro de la app integrada.
 
-    Los módulos usan rutas relativas a su propia carpeta, así que entramos en ella
-    mientras se dibuja y la restauramos después.
+    Maneja las dos formas en que están escritos los módulos:
+      - con `main()` (M2, M3): se importa y se llama a main().
+      - sin main(), dibujando al importarse (M1): el propio import dibuja la interfaz.
+    Neutraliza `st.set_page_config` mientras tanto (la app integrada ya lo llamó una vez)
+    y fuerza una recarga limpia en cada interacción, entrando a la carpeta del módulo.
     """
     carpeta_abs = str(RAIZ / carpeta)
     cwd_previo = os.getcwd()
+    set_page_config_real = st.set_page_config
     sys.path.insert(0, carpeta_abs)
     try:
         os.chdir(carpeta_abs)
-        mod = importlib.import_module(modulo)
-        importlib.reload(mod)           # por si se editó entre recargas
-        if not hasattr(mod, funcion):
-            st.error(
-                f"`{carpeta}/{modulo}.py` no tiene una función `{funcion}()`. "
-                "El Módulo 1 necesita envolver su app en `def main():` (ver APP_INTEGRADA.md)."
-            )
-            return
-        getattr(mod, funcion)()
+        st.set_page_config = lambda *a, **k: None  # evita el choque "solo una vez"
+        # recarga limpia: quita este módulo y sus ayudantes (evita estado viejo y colisiones)
+        for nombre, m in list(sys.modules.items()):
+            archivo = getattr(m, "__file__", "") or ""
+            if archivo.startswith(carpeta_abs):
+                del sys.modules[nombre]
+        mod = importlib.import_module(modulo)        # para M1, esto ya dibuja la interfaz
+        fn = getattr(mod, funcion, None)
+        if callable(fn):                             # para M2 y M3
+            fn()
     except Exception as e:
-        st.error(f"No se pudo cargar {carpeta}: {e}")
-        st.caption("Revisa que el módulo tenga sus modelos guardados y sus dependencias instaladas.")
+        st.error(f"No se pudo cargar {carpeta}: {type(e).__name__}: {e}")
+        st.caption("Revisa las dependencias (`requirements.txt` de cada módulo) y que estén sus modelos guardados.")
     finally:
+        st.set_page_config = set_page_config_real
         os.chdir(cwd_previo)
         if carpeta_abs in sys.path:
             sys.path.remove(carpeta_abs)

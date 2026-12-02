@@ -94,31 +94,18 @@ Ejemplos: `--set demo.familia=mlp`, `--set demo.config.lr=0.003`, `--set busqued
 
 ### Módulo 3: recomendación
 
-Desde `Modulo_3/`, con el entorno activado. Instrucciones completas en [Modulo_3/README.md](Modulo_3/README.md#ejecución).
+Desde `Modulo_3/`, con el entorno activado (`requirements.txt` de la raíz). Instrucciones completas en [Modulo_3/README.md](Modulo_3/README.md#ejecución).
 
 | Comando | Qué hace | ¿Reentrena? |
 |---|---|---|
-| `streamlit run app_recomendacion.py` | Aplicación web | No |
-| `python main.py --modelo {popularidad,svd,red_neuronal,todos} [--k 10] [--emb_dim 32] [--hidden_dim 64] [--dropout 0.25] [--lr 0.001] [--epochs 40] [--seed 42] [--buscar_hp]` | Entrena y evalúa los modelos con una semilla (~10 s en CPU con `todos`) y escribe `resultados/evaluacion_<modelo>_k<K>.csv` | Sí. **Sobrescribe `modelos/modelo_twotower_bpr.pt`** |
-| `python red_neuronal.py` | Búsqueda de 6 configuraciones y 30 corridas de la red | Sí. **Sobrescribe `modelos/modelo_twotower_bpr.pt`** |
-| `python comparar.py [--demo]` | 30 semillas de los tres modelos (5 con `--demo`) y `resultados/fig_boxplot_ndcg10.png` | Sí |
+| `streamlit run app_recomendacion.py` | Aplicación web interactiva | No |
+| `python main.py --pasos todo [--reentrenar]` | Ejecuta todo el módulo en orden: descriptivo, modelos, búsqueda/30 corridas, semillas, negocio y figuras | Solo si falta un modelo o con `--reentrenar` |
+| `python main.py --modelo {popularidad,svd,red_neuronal,todos} [--reentrenar]` | Evalúa (o reentrena) los modelos con una semilla y exporta `resultados/evaluacion_<modelo>_k<K>.csv` | Solo si falta un modelo o con `--reentrenar` |
+| `python red_neuronal.py [--reentrenar]` | Búsqueda de 6 configuraciones, 30 corridas de la red, métricas y modelo guardado | Solo si falta el `.pt` o con `--reentrenar` |
+| `python comparar.py [--demo]` | 30 semillas de los tres modelos (5 con `--demo`) y `figuras` | Sí (en memoria) |
 | `python analisis_descriptivo.py` | Análisis descriptivo (`resultados/analisis_descriptivo_*.csv`) | No |
-| `python negocio.py` | Preguntas de negocio | No |
-| `python arquitectura_diagrama.py` | Figura `fig0` | No |
-| `python figuras_modulo3.py` | Figuras `fig1` a `fig6` | No |
+| `python negocio.py` | Preguntas de negocio (`resultados/*_negocio.csv`) | No |
+| `python arquitectura_diagrama.py` | Diagrama de arquitectura (`figuras/fig0_*`) | No |
+| `python figuras_modulo3.py` | Figuras `fig1` a `fig6` en `figuras/` | No |
 
-**Para regenerar todas las figuras sin reentrenar:** `python arquitectura_diagrama.py` y `python figuras_modulo3.py`.
-
-### Pendiente en el Módulo 3
-
-Se verificó que todos los comandos de la tabla anterior corren en un entorno limpio con `requirements.txt` y que `main.py --modelo todos` reproduce el NDCG@10 de 0,0069 de la red. Falta lo siguiente para cumplir del todo con el repositorio reproducible y quedar al nivel del Módulo 1:
-
-- [ ] **Un comando único para todo el módulo.** `main.py` solo entrena y evalúa los tres modelos con una semilla. La búsqueda, las 30 semillas, el análisis descriptivo, las preguntas de negocio y las figuras son seis scripts sueltos, sin un orden documentado. Añadir a `main.py` algo como `--pasos {descriptivo,modelos,busqueda,semillas,negocio,figuras,todo}`.
-- [ ] **No sobrescribir el modelo guardado sin pedirlo.** `python main.py --modelo red_neuronal` (o `todos`) y `python red_neuronal.py` reemplazan `modelos/modelo_twotower_bpr.pt`, el modelo que usan la app y las figuras. Guardar solo si falta, o con una bandera explícita como `--reentrenar`.
-- [ ] **Hiperparámetros fuera del código.** Los de `red_neuronal.py`, `comparar.py` y `negocio.py` (las 6 configuraciones, número de semillas, negativos, CTR y CVR de la campaña…) son constantes en el código. Pasarlos a un archivo de configuración o a argumentos de la CLI.
-- [ ] **Archivos duplicados.** `modelos/modelo_twotower_emb32_lr0.001.pt` es otra copia del modelo canónico (7 MB) y nada la carga. Sobra.
-- [ ] **Versiones.** `Modulo_3/requirements.txt` deja `streamlit>=1.50` sin fijar y pide `pandas==3.1.2`, distinto del entorno verificado (3.1.1). Borrarlo y usar el `requirements.txt` de la raíz, o fijarlo con las mismas versiones.
-- [ ] **Procedencia de los datos.** Documentar en `Modulo_3/README.md` la fecha de descarga y la versión del dataset de Kaggle, y que los CSV de `datos/` son los originales sin modificar.
-- [ ] **Figuras en una sola carpeta.** `fig_boxplot_ndcg10.png` se guarda en `resultados/` y las demás en `figuras/`.
-- [ ] **Historial de commits.** El módulo entró en un solo commit («Add files via upload»). De aquí en adelante, cada cambio en su propio commit con un mensaje descriptivo.
-
+**Para regenerar todas las figuras sin reentrenar:** `python arquitectura_diagrama.py` y `python figuras_modulo3.py` (y `python comparar.py` para `figuras`).

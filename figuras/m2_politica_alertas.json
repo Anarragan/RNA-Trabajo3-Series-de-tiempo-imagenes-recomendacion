@@ -1,0 +1,17 @@
+{
+  "clases_con_alerta": [
+    "other_activities",
+    "talking_phone",
+    "texting_phone"
+  ],
+  "umbral_elegido_en_val": 0.825,
+  "criterio": "umbral mas alto que detecta >= 95% de distracciones en validacion (prioriza no perder distracciones)",
+  "val": {
+    "falsas_alarmas_por_1000": 11.0,
+    "distracciones_perdidas_por_1000": 49.0
+  },
+  "test": {
+    "falsas_alarmas_por_1000": 39.7,
+    "distracciones_perdidas_por_1000": 67.5
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "modelo": "resnet18",
+  "etiqueta": "final",
+  "n_semillas": 30,
+  "semillas": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "parametros_totales": 11179077,
+  "parametros_entrenables_finales": 11179077,
+  "tiempo_medio_seg": 70.8,
+  "test_accuracy": {
+    "media": 0.8963,
+    "desv_std": 0.0173,
+    "mejor": 0.9206,
+    "peor": 0.8439
+  },
+  "test_f1_macro": {
+    "media": 0.8941,
+    "desv_std": 0.0167,
+    "mejor": 0.9181,
+    "peor": 0.844
+  },
+  "val_accuracy": {
+    "media": 0.9491,
+    "desv_std": 0.0103,
+    "mejor": 0.9654,
+    "peor": 0.9122
+  },
+  "val_f1_macro": {
+    "media": 0.9473,
+    "desv_std": 0.0105,
+    "mejor": 0.9634,
+    "peor": 0.9094
+  }
+}

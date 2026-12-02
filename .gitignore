@@ -1,2 +1,6 @@
-modelos/m2_cnn_scratch_s42.pt
+modelos/
 datos_crudos/
+cache/
+__pycache__/
+*.pyc
+demo/

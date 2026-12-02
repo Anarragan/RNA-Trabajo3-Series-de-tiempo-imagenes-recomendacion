@@ -1,0 +1,4 @@
+Modelo,K,Precision@K,Recall@K,NDCG@K,Cobertura_Catalogo,Parametros,Tiempo_s
+Popularidad,10,0.0003,0.0031,0.0012,0.015,0,0.013
+SVD (dim=32),10,0.0006,0.0062,0.004,0.104,63968,0.038
+"TwoTower_BPR (dim=32, lr=0.001)",10,0.0015,0.0154,0.0069,0.111,74016,3.096

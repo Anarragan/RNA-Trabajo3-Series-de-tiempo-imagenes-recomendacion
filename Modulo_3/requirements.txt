@@ -1,0 +1,11 @@
+# Dependencias directas del proyecto (versiones fijadas del entorno original)
+# Si torch falla al instalar: pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib==3.11.2
+seaborn==0.13.2
+torch==2.15.0
+streamlit>=1.50

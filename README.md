@@ -10,7 +10,7 @@ Una carpeta por módulo. Cada una trae sus datos procesados, sus modelos entrena
 | [Modulo_2/](Modulo_2/) | Clasificación de conducción distractiva (imágenes) | en Kaggle (ver [Modulo_2/README.md](Modulo_2/README.md)) | `resultados/m2_resnet18_modelo_s42.pt` | `figuras/` | [Modulo_2/README.md](Modulo_2/README.md), [informe](Modulo_2/informe_modulo2.md) |
 | [Modulo_3/](Modulo_3/) | Recomendación de destinos de viaje | `datos/` | `modelos/` | `figuras/` y `resultados/fig_boxplot_ndcg10.png` | [Modulo_3/README.md](Modulo_3/README.md) |
 
-`requirements.txt` (raíz) es el entorno de los dos módulos. `Modulo_1/requirements.txt` solo existe para desplegar la app del Módulo 1 en Streamlit Community Cloud.
+`requirements.txt` (raíz) es el entorno de los tres módulos y de la app integrada (`app.py`), también en Streamlit Community Cloud. `Modulo_1/requirements.txt` solo sirve para desplegar la app del Módulo 1 sola.
 
 ## Instalación
 
@@ -21,13 +21,11 @@ python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # Linux / macOS: source .venv/bin/activate
 
-# Opcional, sin GPU: torch de CPU (la versión de PyPI trae CUDA y pesa varios GB)
-pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-
 pip install -r requirements.txt
+streamlit run app.py        # app web integrada de los tres módulos
 ```
 
-Todas las versiones de `requirements.txt` están fijadas (`==`): son las del entorno con el que se obtuvieron los resultados. La ejecución no necesita internet: los datos y los modelos ya están en el repositorio.
+Todas las versiones de `requirements.txt` están fijadas (`==`): son las del entorno con el que se obtuvieron los resultados. torch y torchvision se instalan en su versión de CPU (la de PyPI trae CUDA y pesa varios GB); para entrenar en GPU hay que instalar torch con CUDA aparte. La ejecución no necesita internet: los datos y los modelos ya están en el repositorio.
 
 ## Semillas aleatorias
 

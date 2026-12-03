@@ -29,7 +29,7 @@ st.set_page_config(page_title="Sistema integrado de transporte", page_icon="🚌
 
 # Enlaces que pide el enunciado (reemplazar '#' por las URLs reales antes de la entrega).
 ENLACES = {
-    "📄 Reporte técnico": "#",
+    "📄 Reporte técnico": "https://anarragan.github.io/RNA-Informe-blog/blog-3/index.html",
     "🎬 Video promocional": "#",
 }
 
